@@ -24,6 +24,21 @@ class ImageProcessor
     private const int QUALITY = 82;
 
     /**
+     * 正式機只有 2 GB 記憶體、和 predict-web 共用。一張 1200 萬畫素的照片解碼後要好幾百 MB，
+     * 超過上限時 ImageMagick 改用硬碟暫存（比較慢但不會把主機記憶體吃光）。
+     */
+    private const int MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
+
+    private const int MAP_LIMIT_BYTES = 512 * 1024 * 1024;
+
+    public function __construct()
+    {
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MEMORY, self::MEMORY_LIMIT_BYTES);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_MAP, self::MAP_LIMIT_BYTES);
+        Imagick::setResourceLimit(Imagick::RESOURCETYPE_THREAD, 1);
+    }
+
+    /**
      * @return array{display_path: string, thumb_path: string, width: int, height: int}
      */
     public function storePhoto(UploadedFile $file, string $directory, string $disk): array
