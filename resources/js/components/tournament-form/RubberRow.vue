@@ -1,0 +1,240 @@
+<script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { ChevronDown } from '@lucide/vue';
+import { computed, ref } from 'vue';
+import InputError from '@/components/InputError.vue';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import type { Option } from '@/types';
+import GameScoresInput from './GameScoresInput.vue';
+import PlayStyleTags from './PlayStyleTags.vue';
+import ScoreInput from './ScoreInput.vue';
+import type { MatchupForm } from './types';
+
+/**
+ * 團體賽的一點：精簡列只填單雙打、雙方選手與大比分，
+ * 點次、打法、逐局小分、筆記收在「詳細」裡。
+ */
+const props = defineProps<{
+    formats: Option[];
+    playStyles: Option[];
+    errors: Record<string, string>;
+    errorPrefix: string;
+}>();
+
+const rubber = defineModel<MatchupForm>({ required: true });
+
+const ownerName = computed(() => usePage().props.auth.user.name);
+
+const id = (field: string) => `${props.errorPrefix}.${field}`;
+const error = (field: string) => props.errors[id(field)];
+
+const hasDetails = () =>
+    rubber.value.play_styles.length > 0 ||
+    rubber.value.game_scores.some(([a, b]) => a !== '' || b !== '') ||
+    rubber.value.notes.trim() !== '';
+
+const showDetails = ref(hasDetails());
+
+const detailError = computed(
+    () =>
+        error('rubber_no') ??
+        error('notes') ??
+        Object.keys(props.errors).find(
+            (key) =>
+                key.startsWith(`${props.errorPrefix}.play_styles`) ||
+                key.startsWith(`${props.errorPrefix}.game_scores`),
+        ),
+);
+
+const totalGames = computed(
+    () => (rubber.value.our_games ?? 0) + (rubber.value.their_games ?? 0),
+);
+
+/** 本人出賽的單打不需要再填人名 */
+const ownerSinglesOnly = computed(
+    () => rubber.value.involves_owner && rubber.value.format === 'singles',
+);
+
+const ourPlaceholder = computed(() => {
+    if (rubber.value.involves_owner) {
+        return '搭檔姓名';
+    }
+    return rubber.value.format === 'doubles'
+        ? '例如：陳大文 / 林志強'
+        : '隊友姓名';
+});
+</script>
+
+<template>
+    <div class="rounded-lg border bg-background p-3">
+        <div
+            class="grid grid-cols-2 items-start gap-3 lg:grid-cols-[3.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
+        >
+            <div
+                class="col-span-2 flex items-center justify-between lg:col-span-1 lg:block"
+            >
+                <span class="text-xs text-muted-foreground lg:block">點次</span>
+                <div class="font-semibold lg:mt-2">
+                    第 {{ rubber.rubber_no }} 點
+                </div>
+            </div>
+
+            <div class="col-span-2 grid gap-1 lg:col-span-1">
+                <span class="text-xs text-muted-foreground">類型</span>
+                <div class="flex h-9 overflow-hidden rounded-md border">
+                    <button
+                        v-for="format in formats"
+                        :key="format.value"
+                        type="button"
+                        class="px-3 text-sm transition-colors"
+                        :class="
+                            rubber.format === format.value
+                                ? 'bg-primary text-primary-foreground'
+                                : 'hover:bg-muted'
+                        "
+                        @click="
+                            rubber.format =
+                                format.value as MatchupForm['format']
+                        "
+                    >
+                        {{ format.label }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-span-2 grid gap-1 sm:col-span-1">
+                <div class="flex items-center justify-between gap-2">
+                    <Label
+                        :for="id('teammates')"
+                        class="text-xs font-normal text-muted-foreground"
+                        >我方選手</Label
+                    >
+                    <label class="flex items-center gap-1 text-xs">
+                        <input
+                            v-model="rubber.involves_owner"
+                            type="checkbox"
+                            class="size-3.5"
+                        />
+                        我有出賽
+                    </label>
+                </div>
+                <div
+                    v-if="ownerSinglesOnly"
+                    class="flex h-9 items-center rounded-md border bg-muted/50 px-3 text-sm"
+                >
+                    {{ ownerName }}
+                </div>
+                <div v-else class="flex items-center gap-2">
+                    <span v-if="rubber.involves_owner" class="shrink-0 text-sm"
+                        >{{ ownerName }} /</span
+                    >
+                    <Input
+                        :id="id('teammates')"
+                        v-model="rubber.teammates"
+                        class="h-9"
+                        :placeholder="ourPlaceholder"
+                    />
+                </div>
+                <InputError :message="error('teammates')" />
+            </div>
+
+            <div class="col-span-2 grid gap-1 sm:col-span-1">
+                <Label
+                    :for="id('opponent_name')"
+                    class="text-xs font-normal text-muted-foreground"
+                    >對方選手</Label
+                >
+                <Input
+                    :id="id('opponent_name')"
+                    v-model="rubber.opponent_name"
+                    class="h-9"
+                    required
+                    :placeholder="
+                        rubber.format === 'doubles'
+                            ? '例如：王小明 / 李大華'
+                            : '例如：王小明'
+                    "
+                />
+                <InputError :message="error('opponent_name')" />
+            </div>
+
+            <div class="grid gap-1">
+                <span class="text-xs text-muted-foreground">大比分</span>
+                <ScoreInput
+                    v-model:ours="rubber.our_games"
+                    v-model:theirs="rubber.their_games"
+                />
+            </div>
+
+            <div class="flex items-end justify-end self-end lg:h-full">
+                <button
+                    type="button"
+                    class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                    :aria-expanded="showDetails"
+                    @click="showDetails = !showDetails"
+                >
+                    詳細
+                    <ChevronDown
+                        class="size-4 transition-transform"
+                        :class="{ 'rotate-180': showDetails }"
+                    />
+                </button>
+            </div>
+        </div>
+
+        <InputError
+            class="mt-2"
+            :message="error('our_games') ?? error('their_games')"
+        />
+        <InputError
+            v-if="!showDetails && detailError"
+            class="mt-2"
+            message="詳細資料有欄位需要修正，請展開檢查。"
+        />
+
+        <div v-if="showDetails" class="mt-4 space-y-4 border-t pt-4">
+            <div class="grid gap-2">
+                <Label :for="id('rubber_no')">點次</Label>
+                <select
+                    :id="id('rubber_no')"
+                    v-model.number="rubber.rubber_no"
+                    class="h-9 w-24 rounded-md border bg-background px-2"
+                >
+                    <option v-for="n in 9" :key="n" :value="n">
+                        第 {{ n }} 點
+                    </option>
+                </select>
+                <InputError :message="error('rubber_no')" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label>對手打法（可複選）</Label>
+                <PlayStyleTags
+                    v-model="rubber.play_styles"
+                    :options="playStyles"
+                />
+            </div>
+
+            <div class="grid gap-2">
+                <Label>逐局小分（選填）</Label>
+                <GameScoresInput
+                    v-model="rubber.game_scores"
+                    :total-games="totalGames"
+                />
+            </div>
+
+            <div class="grid gap-2">
+                <Label :for="id('notes')">該點筆記（選填）</Label>
+                <textarea
+                    :id="id('notes')"
+                    v-model="rubber.notes"
+                    rows="2"
+                    class="rounded-md border bg-background px-3 py-2 text-sm"
+                    placeholder="臨場應對、關鍵球檢討"
+                />
+                <InputError :message="error('notes')" />
+            </div>
+        </div>
+    </div>
+</template>

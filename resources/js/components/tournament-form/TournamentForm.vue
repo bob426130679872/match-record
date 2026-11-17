@@ -31,9 +31,7 @@ function addMatchup() {
 }
 
 function addTeamTie() {
-    const tie = blankTeamTie();
-    tie.rubbers.push(blankMatchup(1));
-    props.form.team_ties.push(tie);
+    props.form.team_ties.push(blankTeamTie());
 }
 </script>
 
@@ -145,7 +143,7 @@ function addTeamTie() {
             <div>
                 <h2 class="text-lg font-semibold">對戰紀錄</h2>
                 <p class="text-sm text-muted-foreground">
-                    個人賽一場一筆；團體賽先建立團體對決，再展開記錄各點。
+                    個人賽一場一筆；團體賽先建立團體對決，選好點數後一次展開各點。
                 </p>
             </div>
 
@@ -153,7 +151,6 @@ function addTeamTie() {
                 v-for="(matchup, index) in form.matchups"
                 :key="matchup.key"
                 v-model="form.matchups[index]"
-                mode="individual"
                 :title="`個人對戰 ${index + 1}`"
                 :formats="formats"
                 :play-styles="playStyles"

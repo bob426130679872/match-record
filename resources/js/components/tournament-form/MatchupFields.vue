@@ -11,9 +11,8 @@ import PlayStyleTags from './PlayStyleTags.vue';
 import ScoreInput from './ScoreInput.vue';
 import { STAGE_SUGGESTIONS, type MatchupForm } from './types';
 
+/** 個人賽的一場（團體賽各點用 RubberRow） */
 const props = defineProps<{
-    /** individual：個人賽一場；rubber：團體賽的一點 */
-    mode: 'individual' | 'rubber';
     title: string;
     formats: Option[];
     playStyles: Option[];
@@ -32,42 +31,12 @@ const totalGames = computed(
 );
 
 const showScores = ref(matchup.value.game_scores.length > 0);
-
-const teammateLabel = computed(() => {
-    if (props.mode === 'rubber' && !matchup.value.involves_owner) {
-        return matchup.value.format === 'doubles'
-            ? '我方出賽選手（兩位）'
-            : '我方出賽選手';
-    }
-    return '雙打搭檔';
-});
-
-const showTeammates = computed(
-    () =>
-        matchup.value.format === 'doubles' ||
-        (props.mode === 'rubber' && !matchup.value.involves_owner),
-);
 </script>
 
 <template>
     <div class="space-y-4 rounded-lg border bg-background p-4">
         <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 font-medium">
-                <template v-if="mode === 'rubber'">
-                    第
-                    <select
-                        v-model.number="matchup.rubber_no"
-                        class="h-8 rounded-md border bg-background px-2"
-                        aria-label="點次"
-                    >
-                        <option v-for="n in 9" :key="n" :value="n">
-                            {{ n }}
-                        </option>
-                    </select>
-                    點
-                </template>
-                <template v-else>{{ title }}</template>
-            </div>
+            <div class="font-medium">{{ title }}</div>
             <Button
                 type="button"
                 variant="ghost"
@@ -78,7 +47,6 @@ const showTeammates = computed(
                 <Trash2 /> 移除
             </Button>
         </div>
-        <InputError :message="error('rubber_no')" />
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div class="grid gap-2">
@@ -103,7 +71,7 @@ const showTeammates = computed(
                     </Button>
                 </div>
             </div>
-            <div v-if="mode === 'individual'" class="grid gap-2">
+            <div class="grid gap-2">
                 <Label :for="id('stage')">賽程階段（選填）</Label>
                 <Input
                     :id="id('stage')"
@@ -113,36 +81,20 @@ const showTeammates = computed(
                 />
                 <InputError :message="error('stage')" />
             </div>
-            <div v-else class="flex items-end">
-                <label class="flex items-center gap-2 text-sm">
-                    <input
-                        v-model="matchup.involves_owner"
-                        type="checkbox"
-                        class="size-4"
-                    />
-                    這一點是我出賽
-                </label>
-            </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
-            <div v-if="showTeammates" class="grid gap-2">
-                <Label :for="id('teammates')">{{ teammateLabel }}</Label>
+            <div v-if="matchup.format === 'doubles'" class="grid gap-2">
+                <Label :for="id('teammates')">雙打搭檔</Label>
                 <Input
                     :id="id('teammates')"
                     v-model="matchup.teammates"
-                    :placeholder="
-                        matchup.format === 'doubles' && !matchup.involves_owner
-                            ? '例如：陳大文 / 林志強'
-                            : '姓名'
-                    "
+                    placeholder="姓名"
                 />
                 <InputError :message="error('teammates')" />
             </div>
             <div class="grid gap-2">
-                <Label :for="id('opponent_name')">{{
-                    mode === 'rubber' ? '對方出賽選手' : '對手姓名／暱稱'
-                }}</Label>
+                <Label :for="id('opponent_name')">對手姓名／暱稱</Label>
                 <Input
                     :id="id('opponent_name')"
                     v-model="matchup.opponent_name"
@@ -195,9 +147,7 @@ const showTeammates = computed(
         </div>
 
         <div class="grid gap-2">
-            <Label :for="id('notes')">{{
-                mode === 'rubber' ? '該點筆記（選填）' : '戰術筆記（選填）'
-            }}</Label>
+            <Label :for="id('notes')">戰術筆記（選填）</Label>
             <textarea
                 :id="id('notes')"
                 v-model="matchup.notes"

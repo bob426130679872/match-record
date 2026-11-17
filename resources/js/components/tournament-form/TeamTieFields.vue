@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Plus, Trash2 } from '@lucide/vue';
-import { computed, watch } from 'vue';
+import { Trash2 } from '@lucide/vue';
+import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
-import MatchupFields from './MatchupFields.vue';
+import RubberRow from './RubberRow.vue';
 import ScoreInput from './ScoreInput.vue';
-import { blankMatchup, type TeamTieForm } from './types';
+import { blankMatchup, type MatchupForm, type TeamTieForm } from './types';
 
 const props = defineProps<{
     title: string;
@@ -56,15 +56,54 @@ watch(
     },
 );
 
-function addRubber() {
-    const used = tie.value.rubbers.map((r) => r.rubber_no);
-    const next =
-        [1, 2, 3, 4, 5, 6, 7, 8, 9].find((n) => !used.includes(n)) ?? 1;
-    tie.value.rubbers.push(blankMatchup(next));
+const COUNT_PRESETS = [3, 5, 7];
+const MAX_RUBBERS = 9;
+
+const countInput = ref<number | null>(null);
+
+function rubberHasContent(r: MatchupForm) {
+    return (
+        r.teammates.trim() !== '' ||
+        r.opponent_name.trim() !== '' ||
+        r.our_games !== null ||
+        r.their_games !== null ||
+        r.play_styles.length > 0 ||
+        r.notes.trim() !== '' ||
+        r.game_scores.some(([a, b]) => a !== '' || b !== '')
+    );
 }
 
-function removeRubber(index: number) {
-    tie.value.rubbers.splice(index, 1);
+/** 依點數一次補齊或刪掉尾端的點；刪到有填資料的點先確認 */
+function setRubberCount(count: number | null) {
+    if (count === null || !Number.isInteger(count)) {
+        return;
+    }
+    const target = Math.min(Math.max(count, 1), MAX_RUBBERS);
+    const rubbers = tie.value.rubbers;
+
+    if (target < rubbers.length) {
+        const removed = rubbers.slice(target);
+        if (
+            removed.some(rubberHasContent) &&
+            !window.confirm(`要刪掉後面 ${removed.length} 點已填的資料嗎？`)
+        ) {
+            return;
+        }
+        rubbers.splice(target);
+        return;
+    }
+
+    while (rubbers.length < target) {
+        const used = rubbers.map((r) => r.rubber_no);
+        const next =
+            Array.from({ length: MAX_RUBBERS }, (_, i) => i + 1).find(
+                (n) => !used.includes(n),
+            ) ?? rubbers.length + 1;
+        const rubber = blankMatchup(next);
+        // 團體賽每一點都要明確指定我方選手，預設不是本人
+        rubber.involves_owner = false;
+        rubbers.push(rubber);
+    }
 }
 </script>
 
@@ -148,27 +187,81 @@ function removeRubber(index: number) {
         </div>
 
         <div class="space-y-3">
-            <InputError :message="error('rubbers')" />
-            <MatchupFields
-                v-for="(rubber, index) in tie.rubbers"
-                :key="rubber.key"
-                v-model="tie.rubbers[index]"
-                mode="rubber"
-                :title="`第 ${rubber.rubber_no} 點`"
-                :formats="formats"
-                :play-styles="playStyles"
-                :errors="errors"
-                :error-prefix="`${errorPrefix}.rubbers.${index}`"
-                @remove="removeRubber(index)"
-            />
-            <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                @click="addRubber"
+            <div
+                v-if="tie.rubbers.length === 0"
+                class="space-y-2 rounded-lg border border-dashed bg-background p-4"
             >
-                <Plus /> 新增第 {{ tie.rubbers.length + 1 }} 點
-            </Button>
+                <Label :for="id('rubber_count')">這場團體賽共打幾點？</Label>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button
+                        v-for="n in COUNT_PRESETS"
+                        :key="n"
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="setRubberCount(n)"
+                    >
+                        {{ n }} 點
+                    </Button>
+                    <span class="text-sm text-muted-foreground">或</span>
+                    <input
+                        :id="id('rubber_count')"
+                        v-model.number="countInput"
+                        type="number"
+                        min="1"
+                        :max="MAX_RUBBERS"
+                        inputmode="numeric"
+                        class="h-8 w-16 rounded-md border bg-background text-center tabular-nums"
+                        @keydown.enter.prevent="setRubberCount(countInput)"
+                    />
+                    <Button
+                        type="button"
+                        size="sm"
+                        :disabled="!countInput"
+                        @click="setRubberCount(countInput)"
+                    >
+                        產生
+                    </Button>
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    產生後每點只要填我方選手、對方選手和大比分，其他資料按「詳細」再補。
+                </p>
+            </div>
+
+            <template v-else>
+                <div class="flex items-center gap-2 text-sm">
+                    <Label :for="id('rubber_count')">點數</Label>
+                    <select
+                        :id="id('rubber_count')"
+                        :value="tie.rubbers.length"
+                        class="h-8 rounded-md border bg-background px-2"
+                        @change="
+                            (e) => {
+                                const el = e.target as HTMLSelectElement;
+                                setRubberCount(Number(el.value));
+                                el.value = String(tie.rubbers.length);
+                            }
+                        "
+                    >
+                        <option v-for="n in MAX_RUBBERS" :key="n" :value="n">
+                            {{ n }} 點
+                        </option>
+                    </select>
+                    <span class="text-muted-foreground"
+                        >減少點數會從最後一點刪起</span
+                    >
+                </div>
+                <InputError :message="error('rubbers')" />
+                <RubberRow
+                    v-for="(rubber, index) in tie.rubbers"
+                    :key="rubber.key"
+                    v-model="tie.rubbers[index]"
+                    :formats="formats"
+                    :play-styles="playStyles"
+                    :errors="errors"
+                    :error-prefix="`${errorPrefix}.rubbers.${index}`"
+                />
+            </template>
         </div>
     </div>
 </template>
