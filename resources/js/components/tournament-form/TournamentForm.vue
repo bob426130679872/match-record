@@ -1,0 +1,215 @@
+<script setup lang="ts">
+import type { InertiaForm } from '@inertiajs/vue3';
+import { Plus, Users, User } from '@lucide/vue';
+import InputError from '@/components/InputError.vue';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Spinner } from '@/components/ui/spinner';
+import type { FormOptions } from '@/types';
+import MatchupFields from './MatchupFields.vue';
+import TeamTieFields from './TeamTieFields.vue';
+import {
+    RESULT_SUGGESTIONS,
+    STAGE_SUGGESTIONS,
+    blankMatchup,
+    blankTeamTie,
+    type TournamentFormData,
+} from './types';
+
+const props = defineProps<
+    FormOptions & {
+        form: InertiaForm<TournamentFormData>;
+        submitLabel: string;
+    }
+>();
+
+const emit = defineEmits<{ submit: [] }>();
+
+function addMatchup() {
+    props.form.matchups.push(blankMatchup());
+}
+
+function addTeamTie() {
+    const tie = blankTeamTie();
+    tie.rubbers.push(blankMatchup(1));
+    props.form.team_ties.push(tie);
+}
+</script>
+
+<template>
+    <form class="space-y-8" @submit.prevent="emit('submit')">
+        <datalist id="stage-suggestions">
+            <option v-for="s in STAGE_SUGGESTIONS" :key="s" :value="s" />
+        </datalist>
+        <datalist id="result-suggestions">
+            <option v-for="s in RESULT_SUGGESTIONS" :key="s" :value="s" />
+        </datalist>
+
+        <section class="space-y-4">
+            <h2 class="text-lg font-semibold">賽事資料</h2>
+
+            <div class="grid gap-2">
+                <Label for="title">比賽名稱</Label>
+                <Input
+                    id="title"
+                    v-model="form.title"
+                    required
+                    placeholder="例如：115年大專盃桌球錦標賽"
+                />
+                <InputError :message="form.errors.title" />
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label for="starts_on">比賽日期</Label>
+                    <Input
+                        id="starts_on"
+                        v-model="form.starts_on"
+                        type="date"
+                        required
+                    />
+                    <InputError :message="form.errors.starts_on" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="ends_on">結束日期（多日賽事才填）</Label>
+                    <Input
+                        id="ends_on"
+                        v-model="form.ends_on"
+                        type="date"
+                        :min="form.starts_on"
+                    />
+                    <InputError :message="form.errors.ends_on" />
+                </div>
+            </div>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="grid gap-2">
+                    <Label for="venue">比賽地點／球館（選填）</Label>
+                    <Input
+                        id="venue"
+                        v-model="form.venue"
+                        placeholder="例如：新莊體育館"
+                    />
+                    <InputError :message="form.errors.venue" />
+                </div>
+                <div class="grid gap-2">
+                    <Label for="result_label">最終成績／名次（選填）</Label>
+                    <Input
+                        id="result_label"
+                        v-model="form.result_label"
+                        list="result-suggestions"
+                        placeholder="例如：八強"
+                    />
+                    <InputError :message="form.errors.result_label" />
+                </div>
+            </div>
+
+            <div class="grid gap-2">
+                <Label>參賽組別</Label>
+                <div class="flex flex-wrap gap-2">
+                    <Button
+                        v-for="category in categories"
+                        :key="category.value"
+                        type="button"
+                        size="sm"
+                        :variant="
+                            form.category === category.value
+                                ? 'default'
+                                : 'outline'
+                        "
+                        @click="form.category = category.value"
+                    >
+                        {{ category.label }}
+                    </Button>
+                </div>
+                <InputError :message="form.errors.category" />
+            </div>
+
+            <label class="flex items-start gap-3 rounded-lg border p-3">
+                <input
+                    v-model="form.is_public"
+                    type="checkbox"
+                    class="mt-0.5 size-4"
+                />
+                <span>
+                    <span class="block font-medium">公開這場賽事</span>
+                    <span class="text-sm text-muted-foreground"
+                        >公開後會出現在你的戰績牆，並計入生涯數據；關閉則只有你登入後看得到。</span
+                    >
+                </span>
+            </label>
+        </section>
+
+        <section class="space-y-4">
+            <div>
+                <h2 class="text-lg font-semibold">對戰紀錄</h2>
+                <p class="text-sm text-muted-foreground">
+                    個人賽一場一筆；團體賽先建立團體對決，再展開記錄各點。
+                </p>
+            </div>
+
+            <MatchupFields
+                v-for="(matchup, index) in form.matchups"
+                :key="matchup.key"
+                v-model="form.matchups[index]"
+                mode="individual"
+                :title="`個人對戰 ${index + 1}`"
+                :formats="formats"
+                :play-styles="playStyles"
+                :errors="form.errors"
+                :error-prefix="`matchups.${index}`"
+                @remove="form.matchups.splice(index, 1)"
+            />
+
+            <TeamTieFields
+                v-for="(tie, index) in form.team_ties"
+                :key="tie.key"
+                v-model="form.team_ties[index]"
+                :title="`團體對決 ${index + 1}`"
+                :formats="formats"
+                :play-styles="playStyles"
+                :errors="form.errors"
+                :error-prefix="`team_ties.${index}`"
+                @remove="form.team_ties.splice(index, 1)"
+            />
+
+            <div class="flex flex-wrap gap-2">
+                <Button type="button" variant="outline" @click="addMatchup">
+                    <Plus /><User /> 新增個人對戰
+                </Button>
+                <Button type="button" variant="outline" @click="addTeamTie">
+                    <Plus /><Users /> 新增團體對決
+                </Button>
+            </div>
+        </section>
+
+        <section class="space-y-2">
+            <h2 class="text-lg font-semibold">賽後總結與心得</h2>
+            <p class="text-sm text-muted-foreground">
+                支援 Markdown：<code>## 標題</code>、<code>- 條列</code
+                >、<code>**粗體**</code>。
+            </p>
+            <textarea
+                v-model="form.summary"
+                rows="8"
+                class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                placeholder="整場比賽的狀態、檢討與下次要改進的地方"
+            />
+            <InputError :message="form.errors.summary" />
+        </section>
+
+        <div
+            class="sticky bottom-0 -mx-4 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur"
+        >
+            <Button type="submit" :disabled="form.processing">
+                <Spinner v-if="form.processing" />
+                {{ submitLabel }}
+            </Button>
+            <span v-if="form.hasErrors" class="text-sm text-destructive"
+                >有欄位需要修正，請往上檢查紅字。</span
+            >
+            <slot name="actions" />
+        </div>
+    </form>
+</template>

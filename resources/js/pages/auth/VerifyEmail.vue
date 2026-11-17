@@ -8,9 +8,8 @@ import { send } from '@/routes/verification';
 
 defineOptions({
     layout: {
-        title: 'Email verification',
-        description:
-            'Please verify your email address by clicking on the link we just emailed to you.',
+        title: '驗證 Email',
+        description: '我們剛寄了一封驗證信給你，請點信裡的連結完成驗證。',
     },
 });
 
@@ -20,14 +19,13 @@ defineProps<{
 </script>
 
 <template>
-    <Head title="Email verification" />
+    <Head title="驗證 Email" />
 
     <div
         v-if="status === 'verification-link-sent'"
         class="mb-4 text-center text-sm font-medium text-green-600"
     >
-        A new verification link has been sent to the email address you provided
-        during registration.
+        新的驗證連結已經寄到你註冊時填寫的 Email。
     </div>
 
     <Form
@@ -37,11 +35,11 @@ defineProps<{
     >
         <Button :disabled="processing" variant="secondary">
             <Spinner v-if="processing" />
-            Resend verification email
+            重新寄送驗證信
         </Button>
 
         <TextLink :href="logout()" as="button" class="mx-auto block text-sm">
-            Log out
+            登出
         </TextLink>
     </Form>
 </template>

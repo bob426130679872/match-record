@@ -16,14 +16,14 @@ defineProps<{
 
 defineOptions({
     layout: {
-        title: 'Create an account',
-        description: 'Enter your details below to create your account',
+        title: '建立帳號',
+        description: '建立你的桌球戰績牆',
     },
 });
 </script>
 
 <template>
-    <Head title="Register" />
+    <Head title="註冊" />
 
     <Form
         v-bind="store.form()"
@@ -33,22 +33,47 @@ defineOptions({
     >
         <div class="grid gap-6">
             <div class="grid gap-2">
-                <Label for="name">Name</Label>
+                <Label for="username">帳號代稱</Label>
+                <div
+                    class="flex items-center rounded-md border focus-within:ring-[3px] focus-within:ring-ring/50"
+                >
+                    <span class="pl-3 text-muted-foreground">@</span>
+                    <Input
+                        id="username"
+                        type="text"
+                        required
+                        v-focus
+                        :tabindex="1"
+                        autocomplete="username"
+                        autocapitalize="none"
+                        spellcheck="false"
+                        name="username"
+                        placeholder="your_name"
+                        class="border-0 pl-1 shadow-none focus-visible:ring-0"
+                    />
+                </div>
+                <p class="text-xs text-muted-foreground">
+                    英文、數字、底線，3～30 字。你的戰績牆網址會是 /@代稱。
+                </p>
+                <InputError :message="errors.username" />
+            </div>
+
+            <div class="grid gap-2">
+                <Label for="name">顯示名稱</Label>
                 <Input
                     id="name"
                     type="text"
                     required
-                    v-focus
                     :tabindex="1"
                     autocomplete="name"
                     name="name"
-                    placeholder="Full name"
+                    placeholder="例如：王小明"
                 />
                 <InputError :message="errors.name" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="email">Email address</Label>
+                <Label for="email">Email</Label>
                 <Input
                     id="email"
                     type="email"
@@ -62,28 +87,28 @@ defineOptions({
             </div>
 
             <div class="grid gap-2">
-                <Label for="password">Password</Label>
+                <Label for="password">密碼</Label>
                 <PasswordInput
                     id="password"
                     required
                     :tabindex="3"
                     autocomplete="new-password"
                     name="password"
-                    placeholder="Password"
+                    placeholder="密碼"
                     :passwordrules="passwordRules"
                 />
                 <InputError :message="errors.password" />
             </div>
 
             <div class="grid gap-2">
-                <Label for="password_confirmation">Confirm password</Label>
+                <Label for="password_confirmation">確認密碼</Label>
                 <PasswordInput
                     id="password_confirmation"
                     required
                     :tabindex="4"
                     autocomplete="new-password"
                     name="password_confirmation"
-                    placeholder="Confirm password"
+                    placeholder="再輸入一次密碼"
                     :passwordrules="passwordRules"
                 />
                 <InputError :message="errors.password_confirmation" />
@@ -97,17 +122,17 @@ defineOptions({
                 data-test="register-user-button"
             >
                 <Spinner v-if="processing" />
-                Create account
+                建立帳號
             </Button>
         </div>
 
         <div class="text-center text-sm text-muted-foreground">
-            Already have an account?
+            已經有帳號了？
             <TextLink
                 :href="login()"
                 class="underline underline-offset-4"
                 :tabindex="6"
-                >Log in</TextLink
+                >登入</TextLink
             >
         </div>
     </Form>

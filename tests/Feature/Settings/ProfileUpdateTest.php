@@ -28,6 +28,7 @@ class ProfileUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch(route('profile.update'), [
+                'username' => 'new_name',
                 'name' => 'Test User',
                 'email' => 'test@example.com',
             ]);
@@ -50,6 +51,7 @@ class ProfileUpdateTest extends TestCase
         $response = $this
             ->actingAs($user)
             ->patch(route('profile.update'), [
+                'username' => 'new_name',
                 'name' => 'Test User',
                 'email' => $user->email,
             ]);

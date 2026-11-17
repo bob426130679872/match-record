@@ -35,16 +35,16 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app composer:latest \
 
 `migrate --seed` 會建立測試帳號 `test@example.com`／`password`。
 
-| 服務 | 網址 |
-|------|------|
-| 網站 | http://localhost:8080 |
+| 服務                | 網址                  |
+| ------------------- | --------------------- |
+| 網站                | http://localhost:8080 |
 | Mailpit（本機收信） | http://localhost:8027 |
 
 ### 常用指令
 
-| 指令 | 用途 |
-|------|------|
+| 指令                     | 用途                                                       |
+| ------------------------ | ---------------------------------------------------------- |
 | `sail composer ci:check` | 完整 CI 檢查（前端格式與 lint、型別、Pint、PHPStan、測試） |
-| `sail artisan test` | 只跑測試（Pest） |
-| `sail composer lint` | 自動修正 PHP 格式 |
-| `sail npm run check:fix` | 自動修正前端格式與 lint |
+| `sail artisan test`      | 只跑測試（Pest）                                           |
+| `sail composer lint`     | 自動修正 PHP 格式                                          |
+| `sail npm run check:fix` | 自動修正前端格式與 lint                                    |

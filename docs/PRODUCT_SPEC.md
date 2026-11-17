@@ -37,7 +37,7 @@
 | 登入 | **Laravel Vue Starter Kit（Fortify）** + **Socialite（Google）** | Laravel 13 的官方 Starter Kit 已取代 Breeze，等同原規劃的「Breeze 登入」 |
 | 資料庫 | **MySQL 8.4** | 一般關聯式資料 |
 | 快取／佇列 | **Redis** | 快取、佇列（圖片壓縮、縮圖） |
-| 圖片處理 | **Intervention Image 3**（Imagick driver） | 產生縮圖與 WebP；HEIC 需要 Imagick + libheif，見 [3.2 相簿](#賽事相簿管理-photo-gallery) |
+| 圖片處理 | **Imagick**（PHP 擴充，直接使用） | 轉正、去除 EXIF、產生 WebP 與縮圖；HEIC 需要 libheif 的 HEVC 解碼器，見 [3.2 相簿](#賽事相簿管理-photo-gallery) |
 | Markdown | 後端 **league/commonmark**（GitHub 風格、關閉原始 HTML）轉成 HTML 後輸出 | 賽後心得；不讓使用者塞 HTML，避免 XSS |
 | 後台 | **Filament 5** | 管理員處理使用者與違規內容（Phase 1 可先不做） |
 | 錯誤追蹤 | **Sentry**（`SENTRY_LARAVEL_DSN` 留空就不送） | 與 predict-web 相同 |
@@ -68,39 +68,32 @@ flowchart LR
 
 ```
 app/
-├── Actions/
-│   ├── Tournaments/        # SaveTournament（含對戰、團體賽各點，整包放在 transaction 裡）
-│   ├── Photos/             # StorePhoto、ReorderPhotos、SetCover
-│   └── Users/
-├── Enums/                  # TournamentCategory, MatchFormat, PlayStyle...
+├── Actions/Tournaments/    # SaveTournament：賽事＋對戰＋團體賽各點，整包放在 transaction 裡
+├── Enums/                  # TournamentCategory, MatchFormat, PlayStyle
 ├── Http/
-│   ├── Controllers/
-│   ├── Requests/           # StoreTournamentRequest（巢狀陣列驗證）
-│   └── Resources/
-├── Jobs/                   # ProcessPhoto（Phase 2）
-├── Models/
+│   ├── Controllers/        # Home, Player, Dashboard, Tournament, Photo, Settings/Avatar
+│   ├── Requests/           # TournamentRequest（巢狀陣列驗證＋比分規則）
+│   └── Resources/          # TournamentResource, TeamTieResource, MatchupResource
+├── Models/                 # User, Tournament, TeamTie, Matchup, Photo
 ├── Policies/               # TournamentPolicy：私人賽事只有本人能看
-├── Queries/                # PlayerStats（生涯數據、交手紀錄）
-└── Support/                # PageMeta（Open Graph）
+├── Queries/                # PlayerStats（生涯數據、常交手對手、每場賽事勝敗）
+└── Support/                # MatchScore（桌球比分規則）、ImageProcessor（照片處理）
 resources/js/
+├── layouts/PublicLayout.vue          # 公開頁（訪客也能看）的版面
 ├── pages/
-│   ├── Home.vue
+│   ├── public/{Home,Player,Tournament}.vue   # /、/@username、賽事詳情
 │   ├── Dashboard.vue
-│   ├── Players/Show.vue            # /@username
-│   └── Tournaments/{Create,Edit,Show}.vue
+│   └── tournaments/{Create,Edit}.vue
 └── components/
-    ├── MatchForm.vue               # 個人賽一場
-    ├── TeamTieForm.vue             # 團體對決（內含多個 RubberForm）
-    ├── GameScoresInput.vue         # 逐局小分
-    ├── PlayStyleTags.vue
-    └── PhotoUploader.vue
+    ├── match/                        # 顯示用：TournamentCard、MatchupView、TeamTieView…
+    └── tournament-form/              # 表單：MatchupFields、TeamTieFields、GameScoresInput、PlayStyleTags、PhotoManager
 ```
 
 ### 2.4 部署與維運
 
 | 項目 | 規劃 |
 |------|------|
-| 主機 | 先與 predict-web 相同等級的 **AWS Lightsail**（Ubuntu 24.04、Nginx、PHP 8.4-FPM、Node 22）；要不要和 predict-web 共用一台待決定 |
+| 主機 | 先與 predict-web 相同等級的 **AWS Lightsail**（Ubuntu 24.04、Nginx、PHP 8.4-FPM、Node 22）；要不要和 predict-web 共用一台待決定。需要 `php-imagick`；要支援 HEIC 再裝 `libheif-plugin-libde265` |
 | 背景程式 | Supervisor：`queue:work`、`inertia:start-ssr`；Cron 每分鐘 `schedule:run` |
 | 部署 | 複製 predict-web 的 `deploy.sh`：拉 GitHub `main` → `composer install` → `npm run build:ssr` → `migrate` → `optimize` → 重啟背景程式 → 檢查首頁 200 |
 | HTTPS | Let's Encrypt（certbot 自動續期） |
@@ -150,11 +143,13 @@ resources/js/
 
 - 支援一次多張圖片拖曳上傳（JPG／PNG／WebP／HEIC，單張上限 15MB）。
 - 支援設定其中一張為「賽事封面照」、調整排序、刪除單張照片，並可為照片加上簡短圖說（Caption）。
-- 技術做法：
-  - 照片**逐張上傳**到獨立端點（不跟賽事表單一起送），一張失敗不影響其他張，也能顯示個別進度。新增賽事時先存草稿取得 ID，或先上傳到暫存區、儲存賽事時再綁定。
-  - 原圖保留，另存長邊 2048px 的 WebP（展示用）與 480px 縮圖（卡片與相簿格狀列表）。
-  - HEIC（iPhone 照片）伺服器要有 Imagick + libheif 才能轉檔；若主機不支援，改在瀏覽器端先轉成 JPEG 再上傳。
+- 技術做法（Phase 1 已實作）：
+  - 照片**逐張上傳**到獨立端點（不跟賽事表單一起送），一張失敗不影響其他張，也能顯示個別進度。新增賽事時先建立賽事，存檔後轉到編輯頁上傳相簿。
+  - 只存處理過的版本：長邊 2048px 的 WebP（展示用）與 640px 縮圖（卡片與相簿格狀列表），**不保留原檔**（省硬碟，也避免原檔的中繼資料外流）。
   - 讀取 EXIF 方向後轉正，並**移除 EXIF（含 GPS 位置）**，避免公開照片洩漏拍攝地點。
+  - 第一張照片自動成為封面；刪掉封面時改用下一張。每個賽事最多 60 張。
+  - HEIC：前端選檔用 `image/*`，iPhone 會自動轉成 JPEG 上傳。直接拖曳 HEIC 檔時，伺服器要有 HEVC 解碼器（`libheif-plugin-libde265`）才能轉檔，沒有的話會回覆「無法讀取，請轉成 JPG」。Sail 開發環境沒有這個解碼器。
+  - Phase 1 在請求中同步處理；Phase 2 改成背景佇列。
 
 ### 3.3 模組三：對戰紀錄模組（Match & Team Tie Logs）
 
@@ -216,19 +211,20 @@ erDiagram
     team_ties ||--o{ matches : "各點 rubbers"
 ```
 
-把「個人賽的一場」和「團體賽的一點」都存進同一張 `matches` 表：兩者欄位幾乎一樣（對手、打法、大比分、小分、筆記），統計勝率與交手紀錄時只要查一張表。
+把「個人賽的一場」和「團體賽的一點」都存進同一張 `matchups` 表（`match` 是 PHP 保留字，Model 不能叫 `Match`）：兩者欄位幾乎一樣（對手、打法、大比分、小分、筆記），統計勝率與交手紀錄時只要查一張表。
 
 | 資料表 | 主要欄位 |
 |--------|----------|
-| `users` | `username`（unique）、`name`、`email`、`avatar_path`、`bio`、`blade`、`forehand_rubber`、`backhand_rubber`、`google_id` |
-| `tournaments` | `user_id`、`title`、`starts_on`、`ends_on`（nullable，單日時為空）、`venue`、`category`（enum：singles／doubles／team／friendly）、`result_label`、`summary`（Markdown）、`is_public`（預設 true）、`cover_photo_id`（nullable） |
-| `tournament_photos` | `tournament_id`、`path`、`display_path`、`thumb_path`、`caption`、`sort_order`、`width`、`height` |
+| `users` | `username`（unique，一律小寫）、`name`、`email`、`avatar_path`、`bio`、`blade`、`forehand_rubber`、`backhand_rubber`（`google_id` 在 Phase 2 加） |
+| `tournaments` | `user_id`、`title`、`starts_on`、`ends_on`（nullable，單日時為空）、`venue`、`category`（singles／doubles／team／friendly）、`result_label`、`summary`（Markdown）、`is_public`（預設 true）、`cover_photo_id`（nullable） |
+| `photos` | `tournament_id`、`display_path`、`thumb_path`、`width`、`height`、`caption`、`sort_order`；檔案放在 `tournaments/{id}/`，刪賽事時整個資料夾刪掉 |
 | `team_ties` | `tournament_id`、`opponent_team`、`stage`、`our_points`、`their_points`、`points_manual`（是否手動覆寫）、`notes`、`sort_order` |
-| `matches` | `tournament_id`、`team_tie_id`（nullable，有值代表團體賽的一點）、`rubber_no`（第幾點，nullable）、`format`（singles／doubles）、`stage`、`our_players`（我方出賽選手，個人賽為空代表本人）、`partner`、`involves_owner`（使用者本人是否出賽，統計用）、`opponent_name`、`play_styles`（JSON 陣列）、`our_games`、`their_games`、`game_scores`（JSON，如 `[[11,8],[9,11]]`）、`notes`、`sort_order` |
+| `matchups` | `tournament_id`、`team_tie_id`（nullable，有值代表團體賽的一點）、`rubber_no`（第幾點）、`format`（singles／doubles）、`stage`、`involves_owner`（本人是否出賽，統計用）、`teammates`（本人出賽的雙打填搭檔；本人沒出賽時填實際出賽的隊友）、`opponent_name`、`play_styles`（JSON 陣列）、`our_games`、`their_games`、`game_scores`（JSON，如 `[[11,8],[9,11]]`）、`notes`、`sort_order` |
 
 - 勝敗**不存欄位**，由 `our_games > their_games` 判斷，避免資料不一致。
 - `matches.opponent_name` 建索引，給交手紀錄與關鍵字搜尋使用。
-- 刪除賽事時一併刪除對戰、團體對決與照片檔案。
+- 刪除賽事時一併刪除對戰、團體對決與照片檔案；刪除帳號時一併刪除所有賽事、照片與頭像。
+- 編輯賽事時，對戰與團體對決整批重建（照片不動）；表單送來的順序就是顯示順序。
 
 ---
 
@@ -264,17 +260,20 @@ erDiagram
 
 ## 6. 開發階段里程碑（Roadmap）
 
-**Phase 1：核心骨架與單人可用版（MVP）**
+**Phase 1：核心骨架與單人可用版（MVP）** ✅ 2026-11-17 完成
 
-- 完成 Laravel 專案建置（Vue Starter Kit + Sail + CI，設定參考 predict-web）、登入、資料庫 Migrations。
-- 完成「新增／編輯賽事（含動態新增個人對戰與團體對決）」表單與基本圖片上傳。
-- 完成個人公開戰績牆與單一賽事詳情頁。
+- ✅ Laravel 專案建置（以 predict-web 的 Phase 0 骨架為基礎：Vue Starter Kit + Sail + SSR + Pest + CI）、Email 註冊登入（含 username）、資料庫 Migrations。
+- ✅「新增／編輯賽事（含動態新增個人對戰與團體對決）」表單、比分規則檢查、相簿上傳（轉正、去 EXIF、WebP、封面、排序、圖說）。
+- ✅ 個人公開戰績牆（生涯數據、年份分組時間軸、年份／組別／關鍵字篩選、常交手對手與交手紀錄）與單一賽事詳情頁（含相簿燈箱）。
+- ✅ 個人檔案設定：username、球風簡介、器材、頭像。
+- ✅ Starter Kit 的登入、註冊、設定頁面中文化。
 
 **Phase 2：體驗優化與社交分享**
 
 - 串接 Google 一鍵登入（Socialite）。
 - 加入 Open Graph Meta Tags（讓分享網址到 LINE／Threads 時自動帶出賽事封面與戰績摘要），參考 predict-web 的 `PageMeta`。
-- 實作背景佇列壓縮圖片（Queue + Supervisor）與相簿燈箱效果。
+- 實作背景佇列壓縮圖片（Queue + Supervisor）；相簿燈箱加上左右切換。
+- 照片拖曳排序（Phase 1 先用左右箭頭）。
 
 **Phase 3：社群擴展功能（開放大眾註冊後）**
 
@@ -287,7 +286,7 @@ erDiagram
 
 | # | 問題 | 建議 |
 |---|------|------|
-| 1 | 團體賽中隊友出賽的點，要不要算進使用者的個人勝率？ | 不算，只算本人出賽的點（見 3.1 統計口徑） |
+| 1 | 團體賽中隊友出賽的點，要不要算進使用者的個人勝率？ | Phase 1 先照建議實作：不算，只算本人出賽的點（見 3.1 統計口徑） |
 | 2 | 對手只存文字，同名不同人怎麼辦？ | Phase 1 先用純文字；之後可加「我的對手清單」讓使用者合併同一人 |
 | 3 | 與 predict-web 共用同一台主機嗎？ | 初期可共用（多一個 Nginx 站台與資料庫），但照片會吃硬碟，要留意容量 |
 | 4 | 網域名稱 | 待定 |

@@ -12,15 +12,15 @@ import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
     {
-        title: 'Profile',
+        title: '個人檔案',
         href: editProfile(),
     },
     {
-        title: 'Security',
+        title: '密碼',
         href: editSecurity(),
     },
     {
-        title: 'Appearance',
+        title: '外觀',
         href: editAppearance(),
     },
 ];
@@ -30,10 +30,7 @@ const { isCurrentOrParentUrl } = useCurrentUrl();
 
 <template>
     <div class="px-4 py-6">
-        <Heading
-            title="Settings"
-            description="Manage your profile and account settings"
-        />
+        <Heading title="設定" description="管理你的個人檔案與帳號設定" />
 
         <div class="flex flex-col lg:flex-row lg:space-x-12">
             <aside class="w-full max-w-xl lg:w-48">

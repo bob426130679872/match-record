@@ -1,11 +1,31 @@
 <?php
 
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PhotoController;
+use App\Http\Controllers\PlayerController;
+use App\Http\Controllers\TournamentController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'Welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
+
+// 公開戰績頁：/@username 與單一賽事詳情
+Route::get('@{user:username}', [PlayerController::class, 'show'])->name('players.show');
+Route::get('@{user:username}/tournaments/{tournament}', [TournamentController::class, 'show'])
+    ->scopeBindings()
+    ->name('tournaments.show');
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::inertia('dashboard', 'Dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::resource('tournaments', TournamentController::class)->except(['index', 'show']);
+
+    Route::post('tournaments/{tournament}/photos', [PhotoController::class, 'store'])
+        ->middleware('throttle:120,1')
+        ->name('photos.store');
+    Route::patch('tournaments/{tournament}/photos/order', [PhotoController::class, 'reorder'])->name('photos.reorder');
+    Route::patch('photos/{photo}', [PhotoController::class, 'update'])->name('photos.update');
+    Route::delete('photos/{photo}', [PhotoController::class, 'destroy'])->name('photos.destroy');
 });
 
 require __DIR__.'/settings.php';

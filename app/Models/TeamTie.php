@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * 團體對決：一場隊伍對隊伍的比賽，底下有多個點（rubbers）。
+ *
+ * @property int $id
+ * @property int $tournament_id
+ * @property string $opponent_team
+ * @property string|null $stage
+ * @property int $our_points
+ * @property int $their_points
+ * @property bool $points_manual
+ * @property string|null $notes
+ * @property int $sort_order
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
+ */
+#[Fillable(['opponent_team', 'stage', 'our_points', 'their_points', 'points_manual', 'notes', 'sort_order'])]
+class TeamTie extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'points_manual' => 'boolean',
+        ];
+    }
+
+    /**
+     * @return BelongsTo<Tournament, $this>
+     */
+    public function tournament(): BelongsTo
+    {
+        return $this->belongsTo(Tournament::class);
+    }
+
+    /**
+     * @return HasMany<Matchup, $this>
+     */
+    public function rubbers(): HasMany
+    {
+        return $this->hasMany(Matchup::class)->orderBy('rubber_no')->orderBy('sort_order');
+    }
+
+    /**
+     * true 勝、false 敗、null 平手或未完成。
+     */
+    public function won(): ?bool
+    {
+        return $this->our_points === $this->their_points ? null : $this->our_points > $this->their_points;
+    }
+}

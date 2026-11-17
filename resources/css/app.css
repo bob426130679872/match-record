@@ -170,3 +170,31 @@
         @apply bg-background text-foreground;
     }
 }
+
+/* 賽後心得（Markdown 轉成的 HTML） */
+.prose-match {
+    @apply space-y-3 leading-relaxed;
+}
+.prose-match h1,
+.prose-match h2,
+.prose-match h3 {
+    @apply font-semibold;
+}
+.prose-match h1 {
+    @apply text-xl;
+}
+.prose-match h2 {
+    @apply text-lg;
+}
+.prose-match ul {
+    @apply list-disc pl-6;
+}
+.prose-match ol {
+    @apply list-decimal pl-6;
+}
+.prose-match a {
+    @apply underline underline-offset-4;
+}
+.prose-match blockquote {
+    @apply border-l-4 pl-4 text-muted-foreground;
+}

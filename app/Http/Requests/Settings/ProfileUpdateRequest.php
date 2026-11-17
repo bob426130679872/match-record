@@ -17,6 +17,25 @@ class ProfileUpdateRequest extends FormRequest
      */
     public function rules(): array
     {
-        return $this->profileRules($this->user()->id);
+        return [
+            ...$this->profileRules($this->user()->id),
+            'bio' => ['nullable', 'string', 'max:200'],
+            'blade' => ['nullable', 'string', 'max:100'],
+            'forehand_rubber' => ['nullable', 'string', 'max:100'],
+            'backhand_rubber' => ['nullable', 'string', 'max:100'],
+        ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge(['username' => $this->normalizeUsername($this->input('username'))]);
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->usernameMessages();
     }
 }

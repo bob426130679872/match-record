@@ -1,47 +1,83 @@
 <script setup lang="ts">
-import { Head } from '@inertiajs/vue3';
-import PlaceholderPattern from '@/components/PlaceholderPattern.vue';
+import { Head, Link, usePage } from '@inertiajs/vue3';
+import { ExternalLink, Plus } from '@lucide/vue';
+import { computed } from 'vue';
+import StatTile from '@/components/match/StatTile.vue';
+import TournamentCard from '@/components/match/TournamentCard.vue';
+import { Button } from '@/components/ui/button';
 import { dashboard } from '@/routes';
+import { show as playerShow } from '@/routes/players';
+import { create, edit } from '@/routes/tournaments';
+import type { CareerStats, TournamentCard as Card } from '@/types';
+
+const props = defineProps<{ tournaments: Card[]; stats: CareerStats }>();
 
 defineOptions({
     layout: {
-        breadcrumbs: [
-            {
-                title: 'Dashboard',
-                href: dashboard(),
-            },
-        ],
+        breadcrumbs: [{ title: '管理後台', href: dashboard() }],
     },
 });
+
+const user = computed(() => usePage().props.auth.user);
+const privateCount = computed(
+    () => props.tournaments.filter((t) => !t.is_public).length,
+);
 </script>
 
 <template>
-    <Head title="Dashboard" />
+    <Head title="管理後台" />
 
-    <div
-        class="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4"
-    >
-        <div class="grid auto-rows-min gap-4 md:grid-cols-3">
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
+    <div class="flex flex-1 flex-col gap-6 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <h1 class="text-2xl font-bold">我的賽事</h1>
+                <p class="text-sm text-muted-foreground">
+                    共 {{ tournaments.length }} 場<template v-if="privateCount"
+                        >，其中 {{ privateCount }} 場為私人</template
+                    >
+                </p>
             </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
-            </div>
-            <div
-                class="relative aspect-video overflow-hidden rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
-            >
-                <PlaceholderPattern />
+            <div class="flex gap-2">
+                <Button variant="outline" as-child>
+                    <Link :href="playerShow(user.username)"
+                        ><ExternalLink /> 我的戰績牆</Link
+                    >
+                </Button>
+                <Button as-child>
+                    <Link :href="create()"><Plus /> 新增賽事</Link>
+                </Button>
             </div>
         </div>
+
+        <div class="grid grid-cols-3 gap-3">
+            <StatTile label="公開賽事" :value="stats.tournaments" />
+            <StatTile label="公開對戰場次" :value="stats.matches" />
+            <StatTile
+                label="生涯勝率"
+                :value="stats.win_rate === null ? '—' : `${stats.win_rate}%`"
+            />
+        </div>
+
         <div
-            class="relative min-h-[100vh] flex-1 rounded-xl border border-sidebar-border/70 md:min-h-min dark:border-sidebar-border"
+            v-if="!tournaments.length"
+            class="flex flex-col items-center gap-3 rounded-xl border border-dashed p-12 text-center"
         >
-            <PlaceholderPattern />
+            <div class="text-4xl">🏓</div>
+            <p class="text-muted-foreground">
+                還沒有任何賽事，記下你的第一場比賽吧！
+            </p>
+            <Button as-child>
+                <Link :href="create()"><Plus /> 新增賽事</Link>
+            </Button>
+        </div>
+
+        <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <TournamentCard
+                v-for="tournament in tournaments"
+                :key="tournament.id"
+                :tournament="tournament"
+                :href="edit(tournament.id)"
+            />
         </div>
     </div>
 </template>
