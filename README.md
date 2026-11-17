@@ -48,3 +48,21 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app composer:latest \
 | `sail artisan test`      | 只跑測試（Pest）                                           |
 | `sail composer lint`     | 自動修正 PHP 格式                                          |
 | `sail npm run check:fix` | 自動修正前端格式與 lint                                    |
+
+## 正式機
+
+網址：https://match.predictfuture.app
+
+與 predict-web 共用同一台 AWS Lightsail（`ubuntu@18.180.69.20`，2 vCPU／2 GB），程式在 `/var/www/match-record`。
+
+| 項目     | 設定                                                                                                                                                                          |
+| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 部署     | 本機執行 `./deploy.sh`：伺服器從 GitHub 拉 `main`（deploy key `~/.ssh/github_match_record`，SSH 別名 `github-match-record`），裝套件、編譯前端、migrate、重建快取、重啟 queue |
+| SSH 金鑰 | 用 predict-web 的 `../predict-web/.keys/lightsail.pem`（可用 `DEPLOY_KEY` 覆寫）                                                                                              |
+| Nginx    | `/etc/nginx/sites-available/match-record`；上傳限制只對這個站台放寬到 16 MB（`fastcgi_param PHP_VALUE`），全域 php.ini 不動                                                   |
+| HTTPS    | Let's Encrypt（webroot），certbot.timer 自動續期，續期後由 `/etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh` 重新載入 Nginx                                             |
+| 資料庫   | 共用 MySQL，資料庫與帳號都叫 `match_record`，只有這個資料庫的權限                                                                                                             |
+| Redis    | 共用，用 2、3 號資料庫並加 `matchrecord-` 前綴（predict-web 用 0、1 號）                                                                                                      |
+| 背景程式 | Supervisor `match-queue`（`/etc/supervisor/conf.d/match-record.conf`）；沒有開 SSR，省記憶體                                                                                  |
+| 寄信     | 共用 predict-web 的 Resend 帳號，寄件人 `noreply@predictfuture.app`                                                                                                           |
+| 照片     | `storage/app/public`，Imagick 記憶體上限 256 MB；主機有 `libheif-plugin-libde265`，可直接轉 HEIC                                                                              |
