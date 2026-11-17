@@ -1,13 +1,8 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
-import TournamentCard from '@/components/match/TournamentCard.vue';
 import { Button } from '@/components/ui/button';
 import { dashboard, register } from '@/routes';
-import { show as tournamentShow } from '@/routes/tournaments';
-import type { TournamentCard as Card } from '@/types';
-
-defineProps<{ latestTournaments: Card[] }>();
 
 const user = computed(() => usePage().props.auth.user);
 
@@ -58,24 +53,6 @@ const features = [
             <div class="text-3xl">{{ feature.icon }}</div>
             <h2 class="mt-2 font-semibold">{{ feature.title }}</h2>
             <p class="mt-1 text-sm text-muted-foreground">{{ feature.text }}</p>
-        </div>
-    </section>
-
-    <section v-if="latestTournaments.length" class="mt-12">
-        <h2 class="mb-4 text-xl font-semibold">最新公開賽事</h2>
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <TournamentCard
-                v-for="tournament in latestTournaments"
-                :key="tournament.id"
-                :tournament="tournament"
-                :href="
-                    tournamentShow({
-                        user: tournament.user!.username,
-                        tournament: tournament.id,
-                    })
-                "
-                show-author
-            />
         </div>
     </section>
 </template>

@@ -149,13 +149,12 @@ test('a tournament url must match its owner', function () {
     $this->get(route('tournaments.show', ['user' => 'other', 'tournament' => $tournament]))->assertNotFound();
 });
 
-test('the home page lists only public tournaments', function () {
+test('the home page does not list anyone\'s tournaments', function () {
     seedPlayer();
 
     $this->get('/')
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('public/Home')
-            ->has('latestTournaments', 2)
-            ->where('latestTournaments.0.user.username', 'ace'));
+            ->missing('latestTournaments'));
 });

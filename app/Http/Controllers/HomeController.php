@@ -2,25 +2,16 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Resources\TournamentResource;
-use App\Models\Tournament;
-use App\Queries\PlayerStats;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
+/**
+ * 產品首頁：只介紹功能。網站是給個人記錄自己的戰績，不列出其他使用者的賽事。
+ */
 class HomeController extends Controller
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(): Response
     {
-        $latest = PlayerStats::withRecord(Tournament::query()->public())
-            ->with(['user', 'coverPhoto'])
-            ->latest()
-            ->limit(9)
-            ->get();
-
-        return Inertia::render('public/Home', [
-            'latestTournaments' => TournamentResource::collection($latest)->resolve($request),
-        ]);
+        return Inertia::render('public/Home');
     }
 }

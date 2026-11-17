@@ -234,7 +234,7 @@ erDiagram
 
 | 方法 | 路徑 | 說明 |
 |------|------|------|
-| GET | `/` | 產品首頁（介紹功能＋最新公開精選賽事展示） |
+| GET | `/` | 產品首頁（只介紹功能；網站是個人戰績紀錄，不列出其他使用者的賽事） |
 | GET | `/@{username}` | 選手個人公開戰績主頁（含篩選 query：`?year=&category=&q=&opponent=`） |
 | GET | `/@{username}/tournaments/{tournament}` | 單一賽事詳情頁（Roadmap 有列，原路由表漏了；私人賽事只有本人看得到，其他人回 404） |
 
