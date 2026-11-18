@@ -46,6 +46,9 @@ echo "==> 安裝 PHP 套件"
 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
 echo "==> 編譯前端"
+# Wayfinder 編譯時會依路由產生前端的路由檔；先清掉上次的 route／config 快取，
+# 否則讀到舊路由，新加的 controller 不會被產生（後面 optimize 會再重建快取）
+php artisan optimize:clear
 npm ci --no-audit --no-fund
 npm run build
 
