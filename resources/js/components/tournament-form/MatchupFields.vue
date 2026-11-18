@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { ChevronDown, Trash2 } from '@lucide/vue';
+import { usePage } from '@inertiajs/vue3';
+import { ChevronDown, ChevronUp, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
@@ -7,9 +8,12 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
 import GameScoresInput from './GameScoresInput.vue';
+import MatchSummary from './MatchSummary.vue';
+import NamePairInput from './NamePairInput.vue';
 import PlayStyleTags from './PlayStyleTags.vue';
 import ScoreInput from './ScoreInput.vue';
-import { STAGE_SUGGESTIONS, type MatchupForm } from './types';
+import { type MatchupForm } from './types';
+import { useExpandOnError } from './useExpandOnError';
 
 /** 個人賽的一場（團體賽各點用 RubberRow） */
 const props = defineProps<{
@@ -31,21 +35,47 @@ const totalGames = computed(
 );
 
 const showScores = ref(matchup.value.game_scores.length > 0);
+
+const ownerName = computed(() => usePage().props.auth.user.name);
+
+const hasError = useExpandOnError(
+    () => props.errors,
+    () => props.errorPrefix,
+    () => (matchup.value.expanded = true),
+);
 </script>
 
 <template>
-    <div class="space-y-4 rounded-lg border bg-background p-4">
+    <MatchSummary
+        v-if="!matchup.expanded"
+        :match="matchup"
+        :label="title"
+        :has-error="hasError"
+        @expand="matchup.expanded = true"
+    />
+    <div v-else class="space-y-4 rounded-lg border bg-background p-4">
         <div class="flex items-center justify-between gap-2">
             <div class="font-medium">{{ title }}</div>
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                class="text-muted-foreground hover:text-destructive"
-                @click="emit('remove')"
-            >
-                <Trash2 /> 移除
-            </Button>
+            <div class="flex gap-1">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="text-muted-foreground hover:text-destructive"
+                    @click="emit('remove')"
+                >
+                    <Trash2 /> 移除
+                </Button>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :aria-expanded="true"
+                    @click="matchup.expanded = false"
+                >
+                    <ChevronUp /> 收合
+                </Button>
+            </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -85,25 +115,38 @@ const showScores = ref(matchup.value.game_scores.length > 0);
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div v-if="matchup.format === 'doubles'" class="grid gap-2">
-                <Label :for="id('teammates')">雙打搭檔</Label>
-                <Input
-                    :id="id('teammates')"
-                    v-model="matchup.teammates"
-                    placeholder="姓名"
-                />
+                <Label :for="id('teammates')">我方（你和搭檔）</Label>
+                <div class="flex items-center gap-2">
+                    <span class="shrink-0 text-sm">{{ ownerName }} /</span>
+                    <Input
+                        :id="id('teammates')"
+                        v-model="matchup.partners[0]"
+                        required
+                        placeholder="搭檔姓名"
+                    />
+                </div>
                 <InputError :message="error('teammates')" />
             </div>
             <div class="grid gap-2">
-                <Label :for="id('opponent_name')">對手姓名／暱稱</Label>
-                <Input
+                <Label :for="id('opponent_name')">{{
+                    matchup.format === 'doubles'
+                        ? '對手（兩位）'
+                        : '對手姓名／暱稱'
+                }}</Label>
+                <NamePairInput
+                    v-if="matchup.format === 'doubles'"
                     :id="id('opponent_name')"
-                    v-model="matchup.opponent_name"
+                    v-model="matchup.opponents"
+                    label="對手"
+                    :placeholders="['例如：王小明', '例如：李大華']"
                     required
-                    :placeholder="
-                        matchup.format === 'doubles'
-                            ? '例如：王小明 / 李大華'
-                            : '例如：王小明'
-                    "
+                />
+                <Input
+                    v-else
+                    :id="id('opponent_name')"
+                    v-model="matchup.opponents[0]"
+                    required
+                    placeholder="例如：王小明"
                 />
                 <InputError :message="error('opponent_name')" />
             </div>

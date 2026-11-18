@@ -3,19 +3,28 @@ import type { MatchFormat, Matchup, TeamTie, TournamentDetail } from '@/types';
 /** 逐局小分輸入框用字串，送出時再轉數字 */
 export type GameRow = [string, string];
 
+/** 雙打兩位選手分開輸入，送出時用「 / 」接成一個字串（資料庫仍存一欄） */
+export type NamePair = [string, string];
+
+export const NAME_SEPARATOR = ' / ';
+
 export type MatchupForm = {
     key: number;
     rubber_no: number;
     format: MatchFormat;
     stage: string;
     involves_owner: boolean;
-    teammates: string;
-    opponent_name: string;
+    /** 本人出賽時只用 [0]（搭檔）；不是本人出賽時單打用 [0]、雙打用兩格 */
+    partners: NamePair;
+    /** 單打只用 [0]，雙打用兩格 */
+    opponents: NamePair;
     play_styles: string[];
     our_games: number | null;
     their_games: number | null;
     game_scores: GameRow[];
     notes: string;
+    /** 只是畫面狀態：展開編輯或收合成一列，不會送出 */
+    expanded: boolean;
 };
 
 export type TeamTieForm = {
@@ -27,6 +36,7 @@ export type TeamTieForm = {
     their_points: number | null;
     notes: string;
     rubbers: MatchupForm[];
+    expanded: boolean;
 };
 
 export type TournamentFormData = {
@@ -52,13 +62,14 @@ export function blankMatchup(rubberNo = 1): MatchupForm {
         format: 'singles',
         stage: '',
         involves_owner: true,
-        teammates: '',
-        opponent_name: '',
+        partners: ['', ''],
+        opponents: ['', ''],
         play_styles: [],
         our_games: null,
         their_games: null,
         game_scores: [],
         notes: '',
+        expanded: true,
     };
 }
 
@@ -72,23 +83,87 @@ export function blankTeamTie(): TeamTieForm {
         their_points: null,
         notes: '',
         rubbers: [],
+        expanded: true,
     };
 }
 
+function splitPair(value: string | null, split: boolean): NamePair {
+    const text = value?.trim() ?? '';
+    if (!split) {
+        return [text, ''];
+    }
+    const [first, ...rest] = text.split(/\s*\/\s*/);
+    return [first ?? '', rest.join(NAME_SEPARATOR)];
+}
+
+function joinPair(pair: NamePair): string {
+    return pair
+        .map((name) => name.trim())
+        .filter((name) => name !== '')
+        .join(NAME_SEPARATOR);
+}
+
+export function opponentText(m: MatchupForm): string {
+    return m.format === 'doubles'
+        ? joinPair(m.opponents)
+        : m.opponents[0].trim();
+}
+
+/** 存進 teammates 欄位的字串：本人出賽時是搭檔，不是本人時是我方出賽選手 */
+export function teammatesText(m: MatchupForm): string {
+    if (m.involves_owner) {
+        return m.format === 'doubles' ? m.partners[0].trim() : '';
+    }
+    return m.format === 'doubles' ? joinPair(m.partners) : m.partners[0].trim();
+}
+
+/** 收合列顯示的我方選手 */
+export function ourSideText(m: MatchupForm, ownerName: string): string {
+    if (!m.involves_owner) {
+        return teammatesText(m);
+    }
+    const partner = teammatesText(m);
+    return partner ? `${ownerName}${NAME_SEPARATOR}${partner}` : ownerName;
+}
+
+export function matchWon(m: MatchupForm): boolean | null {
+    if (
+        m.our_games === null ||
+        m.their_games === null ||
+        m.our_games === m.their_games
+    ) {
+        return null;
+    }
+    return m.our_games > m.their_games;
+}
+
+export function matchHasContent(m: MatchupForm): boolean {
+    return (
+        [...m.partners, ...m.opponents].some((name) => name.trim() !== '') ||
+        m.our_games !== null ||
+        m.their_games !== null ||
+        m.play_styles.length > 0 ||
+        m.notes.trim() !== '' ||
+        m.game_scores.some(([a, b]) => a !== '' || b !== '')
+    );
+}
+
 function matchupFromModel(m: Matchup): MatchupForm {
+    const doubles = m.format === 'doubles';
     return {
         key: newKey(),
         rubber_no: m.rubber_no ?? 1,
         format: m.format,
         stage: m.stage ?? '',
         involves_owner: m.involves_owner,
-        teammates: m.teammates ?? '',
-        opponent_name: m.opponent_name,
+        partners: splitPair(m.teammates, doubles && !m.involves_owner),
+        opponents: splitPair(m.opponent_name, doubles),
         play_styles: [...m.play_styles],
         our_games: m.our_games,
         their_games: m.their_games,
         game_scores: m.game_scores.map(([a, b]) => [String(a), String(b)]),
         notes: m.notes ?? '',
+        expanded: false,
     };
 }
 
@@ -102,6 +177,7 @@ function teamTieFromModel(t: TeamTie): TeamTieForm {
         their_points: t.their_points,
         notes: t.notes ?? '',
         rubbers: t.rubbers.map(matchupFromModel),
+        expanded: false,
     };
 }
 
@@ -152,12 +228,8 @@ function matchupPayload(m: MatchupForm) {
         format: m.format,
         stage: emptyToNull(m.stage),
         involves_owner: m.involves_owner,
-        // 本人出賽的單打沒有隊友
-        teammates:
-            m.involves_owner && m.format === 'singles'
-                ? null
-                : emptyToNull(m.teammates),
-        opponent_name: m.opponent_name.trim(),
+        teammates: emptyToNull(teammatesText(m)),
+        opponent_name: opponentText(m),
         play_styles: m.play_styles,
         our_games: m.our_games,
         their_games: m.their_games,

@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { usePage } from '@inertiajs/vue3';
+import { ChevronDown } from '@lucide/vue';
+import { computed } from 'vue';
+import WinLossBadge from '@/components/match/WinLossBadge.vue';
+import { matchWon, opponentText, ourSideText, type MatchupForm } from './types';
+
+/** 收合時的一列：勝負、標題、類型、雙方選手、大比分；整列點了就展開 */
+const props = defineProps<{
+    match: MatchupForm;
+    label: string;
+    hasError?: boolean;
+}>();
+
+const emit = defineEmits<{ expand: [] }>();
+
+const ownerName = computed(() => usePage().props.auth.user.name);
+const ours = computed(
+    () => ourSideText(props.match, ownerName.value) || '（未填）',
+);
+const theirs = computed(() => opponentText(props.match) || '（未填）');
+const hasScore = computed(
+    () => props.match.our_games !== null && props.match.their_games !== null,
+);
+</script>
+
+<template>
+    <button
+        type="button"
+        class="flex w-full items-center gap-3 rounded-lg border bg-background px-3 py-2 text-left text-sm transition-colors hover:bg-muted/50"
+        :class="{ 'border-destructive': hasError }"
+        aria-expanded="false"
+        @click="emit('expand')"
+    >
+        <WinLossBadge :won="matchWon(match)" />
+        <span class="shrink-0 font-medium">{{ label }}</span>
+        <span
+            class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground"
+            >{{ match.format === 'doubles' ? '雙打' : '單打' }}</span
+        >
+        <span
+            v-if="match.stage"
+            class="hidden shrink-0 text-xs text-muted-foreground sm:inline"
+            >{{ match.stage }}</span
+        >
+        <span class="min-w-0 flex-1 truncate">
+            {{ ours }}
+            <span class="text-muted-foreground">vs</span>
+            {{ theirs }}
+        </span>
+        <span class="shrink-0 font-semibold tabular-nums">{{
+            hasScore ? `${match.our_games} : ${match.their_games}` : '— : —'
+        }}</span>
+        <ChevronDown class="size-4 shrink-0 text-muted-foreground" />
+    </button>
+</template>

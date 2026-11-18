@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { Trash2 } from '@lucide/vue';
+import { ChevronDown, ChevronUp, Trash2 } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 import InputError from '@/components/InputError.vue';
+import WinLossBadge from '@/components/match/WinLossBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
 import RubberRow from './RubberRow.vue';
 import ScoreInput from './ScoreInput.vue';
-import { blankMatchup, type MatchupForm, type TeamTieForm } from './types';
+import { blankMatchup, matchHasContent, type TeamTieForm } from './types';
+import { useExpandOnError } from './useExpandOnError';
 
 const props = defineProps<{
     title: string;
@@ -61,17 +63,25 @@ const MAX_RUBBERS = 9;
 
 const countInput = ref<number | null>(null);
 
-function rubberHasContent(r: MatchupForm) {
-    return (
-        r.teammates.trim() !== '' ||
-        r.opponent_name.trim() !== '' ||
-        r.our_games !== null ||
-        r.their_games !== null ||
-        r.play_styles.length > 0 ||
-        r.notes.trim() !== '' ||
-        r.game_scores.some(([a, b]) => a !== '' || b !== '')
-    );
-}
+const hasError = useExpandOnError(
+    () => props.errors,
+    () => props.errorPrefix,
+    () => (tie.value.expanded = true),
+);
+
+const points = computed(() =>
+    tie.value.points_manual
+        ? { ours: tie.value.our_points, theirs: tie.value.their_points }
+        : computedPoints.value,
+);
+
+const tieWon = computed(() => {
+    const { ours, theirs } = points.value;
+    if (ours === null || theirs === null || ours === theirs) {
+        return null;
+    }
+    return ours > theirs;
+});
 
 /** 依點數一次補齊或刪掉尾端的點；刪到有填資料的點先確認 */
 function setRubberCount(count: number | null) {
@@ -84,7 +94,7 @@ function setRubberCount(count: number | null) {
     if (target < rubbers.length) {
         const removed = rubbers.slice(target);
         if (
-            removed.some(rubberHasContent) &&
+            removed.some(matchHasContent) &&
             !window.confirm(`要刪掉後面 ${removed.length} 點已填的資料嗎？`)
         ) {
             return;
@@ -108,18 +118,56 @@ function setRubberCount(count: number | null) {
 </script>
 
 <template>
-    <div class="space-y-4 rounded-xl border bg-muted/30 p-4">
+    <button
+        v-if="!tie.expanded"
+        type="button"
+        class="flex w-full items-center gap-3 rounded-xl border bg-muted/30 px-3 py-3 text-left text-sm transition-colors hover:bg-muted/60"
+        :class="{ 'border-destructive': hasError }"
+        aria-expanded="false"
+        @click="tie.expanded = true"
+    >
+        <WinLossBadge :won="tieWon" />
+        <span class="shrink-0 font-semibold">{{ title }}</span>
+        <span
+            v-if="tie.stage"
+            class="hidden shrink-0 text-xs text-muted-foreground sm:inline"
+            >{{ tie.stage }}</span
+        >
+        <span class="min-w-0 flex-1 truncate"
+            ><span class="text-muted-foreground">vs</span>
+            {{ tie.opponent_team || '（未填隊名）' }}</span
+        >
+        <span class="shrink-0 text-xs text-muted-foreground"
+            >{{ tie.rubbers.length }} 點</span
+        >
+        <span class="shrink-0 font-semibold tabular-nums"
+            >{{ points.ours ?? '—' }} : {{ points.theirs ?? '—' }}</span
+        >
+        <ChevronDown class="size-4 shrink-0 text-muted-foreground" />
+    </button>
+    <div v-else class="space-y-4 rounded-xl border bg-muted/30 p-4">
         <div class="flex items-center justify-between">
             <div class="font-semibold">{{ title }}</div>
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                class="text-muted-foreground hover:text-destructive"
-                @click="emit('remove')"
-            >
-                <Trash2 /> 移除團體對決
-            </Button>
+            <div class="flex gap-1">
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    class="text-muted-foreground hover:text-destructive"
+                    @click="emit('remove')"
+                >
+                    <Trash2 /> 移除團體對決
+                </Button>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    :aria-expanded="true"
+                    @click="tie.expanded = false"
+                >
+                    <ChevronUp /> 收合
+                </Button>
+            </div>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -224,7 +272,7 @@ function setRubberCount(count: number | null) {
                     </Button>
                 </div>
                 <p class="text-xs text-muted-foreground">
-                    產生後每點只要填我方選手、對方選手和大比分，其他資料按「詳細」再補。
+                    產生後每點只要填我方選手、對方選手和大比分，其他資料按「詳細」再補；填完可以收合成一列。
                 </p>
             </div>
 

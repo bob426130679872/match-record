@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
-import { ChevronDown } from '@lucide/vue';
+import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
 import GameScoresInput from './GameScoresInput.vue';
+import MatchSummary from './MatchSummary.vue';
+import NamePairInput from './NamePairInput.vue';
 import PlayStyleTags from './PlayStyleTags.vue';
 import ScoreInput from './ScoreInput.vue';
 import type { MatchupForm } from './types';
+import { useExpandOnError } from './useExpandOnError';
 
 /**
  * 團體賽的一點：精簡列只填單雙打、雙方選手與大比分，
@@ -56,18 +59,22 @@ const ownerSinglesOnly = computed(
     () => rubber.value.involves_owner && rubber.value.format === 'singles',
 );
 
-const ourPlaceholder = computed(() => {
-    if (rubber.value.involves_owner) {
-        return '搭檔姓名';
-    }
-    return rubber.value.format === 'doubles'
-        ? '例如：陳大文 / 林志強'
-        : '隊友姓名';
-});
+const hasError = useExpandOnError(
+    () => props.errors,
+    () => props.errorPrefix,
+    () => (rubber.value.expanded = true),
+);
 </script>
 
 <template>
-    <div class="rounded-lg border bg-background p-3">
+    <MatchSummary
+        v-if="!rubber.expanded"
+        :match="rubber"
+        :label="`第 ${rubber.rubber_no} 點`"
+        :has-error="hasError"
+        @expand="rubber.expanded = true"
+    />
+    <div v-else class="rounded-lg border bg-background p-3">
         <div
             class="grid grid-cols-2 items-start gap-3 lg:grid-cols-[3.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
         >
@@ -125,17 +132,36 @@ const ourPlaceholder = computed(() => {
                 >
                     {{ ownerName }}
                 </div>
-                <div v-else class="flex items-center gap-2">
-                    <span v-if="rubber.involves_owner" class="shrink-0 text-sm"
-                        >{{ ownerName }} /</span
-                    >
+                <div
+                    v-else-if="rubber.involves_owner"
+                    class="flex items-center gap-2"
+                >
+                    <span class="shrink-0 text-sm">{{ ownerName }} /</span>
                     <Input
                         :id="id('teammates')"
-                        v-model="rubber.teammates"
-                        class="h-9"
-                        :placeholder="ourPlaceholder"
+                        v-model="rubber.partners[0]"
+                        class="h-9 min-w-0"
+                        required
+                        placeholder="搭檔姓名"
                     />
                 </div>
+                <NamePairInput
+                    v-else-if="rubber.format === 'doubles'"
+                    :id="id('teammates')"
+                    v-model="rubber.partners"
+                    label="我方選手"
+                    input-class="h-9"
+                    :placeholders="['隊友 1', '隊友 2']"
+                    required
+                />
+                <Input
+                    v-else
+                    :id="id('teammates')"
+                    v-model="rubber.partners[0]"
+                    class="h-9"
+                    required
+                    placeholder="隊友姓名"
+                />
                 <InputError :message="error('teammates')" />
             </div>
 
@@ -145,16 +171,22 @@ const ourPlaceholder = computed(() => {
                     class="text-xs font-normal text-muted-foreground"
                     >對方選手</Label
                 >
-                <Input
+                <NamePairInput
+                    v-if="rubber.format === 'doubles'"
                     :id="id('opponent_name')"
-                    v-model="rubber.opponent_name"
+                    v-model="rubber.opponents"
+                    label="對方選手"
+                    input-class="h-9"
+                    :placeholders="['對手 1', '對手 2']"
+                    required
+                />
+                <Input
+                    v-else
+                    :id="id('opponent_name')"
+                    v-model="rubber.opponents[0]"
                     class="h-9"
                     required
-                    :placeholder="
-                        rubber.format === 'doubles'
-                            ? '例如：王小明 / 李大華'
-                            : '例如：王小明'
-                    "
+                    placeholder="例如：王小明"
                 />
                 <InputError :message="error('opponent_name')" />
             </div>
@@ -167,7 +199,16 @@ const ourPlaceholder = computed(() => {
                 />
             </div>
 
-            <div class="flex items-end justify-end self-end lg:h-full">
+            <div class="flex items-end justify-end gap-1 self-end lg:h-full">
+                <button
+                    type="button"
+                    class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                    title="收合成一列"
+                    aria-label="收合成一列"
+                    @click="rubber.expanded = false"
+                >
+                    <ChevronUp class="size-4" />
+                </button>
                 <button
                     type="button"
                     class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"

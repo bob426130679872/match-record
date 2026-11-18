@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InertiaForm } from '@inertiajs/vue3';
-import { Plus, Users, User } from '@lucide/vue';
+import { ChevronsDownUp, ChevronsUpDown, Plus, Users, User } from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -32,6 +32,18 @@ function addMatchup() {
 
 function addTeamTie() {
     props.form.team_ties.push(blankTeamTie());
+}
+
+function setAllExpanded(expanded: boolean) {
+    for (const m of props.form.matchups) {
+        m.expanded = expanded;
+    }
+    for (const t of props.form.team_ties) {
+        t.expanded = expanded;
+        for (const r of t.rubbers) {
+            r.expanded = expanded;
+        }
+    }
 }
 </script>
 
@@ -140,11 +152,34 @@ function addTeamTie() {
         </section>
 
         <section class="space-y-4">
-            <div>
-                <h2 class="text-lg font-semibold">對戰紀錄</h2>
-                <p class="text-sm text-muted-foreground">
-                    個人賽一場一筆；團體賽先建立團體對決，選好點數後一次展開各點。
-                </p>
+            <div class="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                    <h2 class="text-lg font-semibold">對戰紀錄</h2>
+                    <p class="text-sm text-muted-foreground">
+                        個人賽一場一筆；團體賽先建立團體對決，選好點數後一次展開各點。每一場都可以收合成一列，點一下再展開編輯。
+                    </p>
+                </div>
+                <div
+                    v-if="form.matchups.length + form.team_ties.length > 0"
+                    class="flex gap-1"
+                >
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        @click="setAllExpanded(false)"
+                    >
+                        <ChevronsDownUp /> 全部收合
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        @click="setAllExpanded(true)"
+                    >
+                        <ChevronsUpDown /> 全部展開
+                    </Button>
+                </div>
             </div>
 
             <MatchupFields
