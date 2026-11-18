@@ -7,6 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import type { FormOptions } from '@/types';
+import { ref } from 'vue';
 import MatchupFields from './MatchupFields.vue';
 import TeamTieFields from './TeamTieFields.vue';
 import {
@@ -16,6 +17,7 @@ import {
     blankTeamTie,
     type TournamentFormData,
 } from './types';
+import { useSortableList } from './useSortableList';
 
 const props = defineProps<
     FormOptions & {
@@ -25,6 +27,11 @@ const props = defineProps<
 >();
 
 const emit = defineEmits<{ submit: [] }>();
+
+const matchupList = ref<HTMLElement | null>(null);
+const teamTieList = ref<HTMLElement | null>(null);
+useSortableList(matchupList, () => props.form.matchups);
+useSortableList(teamTieList, () => props.form.team_ties);
 
 function addMatchup() {
     props.form.matchups.push(blankMatchup());
@@ -156,7 +163,7 @@ function setAllExpanded(expanded: boolean) {
                 <div>
                     <h2 class="text-lg font-semibold">對戰紀錄</h2>
                     <p class="text-sm text-muted-foreground">
-                        個人賽一場一筆；團體賽先建立團體對決，選好點數後一次展開各點。每一場都可以收合成一列，點一下再展開編輯。
+                        個人賽一場一筆；團體賽先建立團體對決，選好點數後一次展開各點。每一場都可以收合成一列，點一下再展開編輯；按住左邊的把手可以拖曳調整順序。
                     </p>
                 </div>
                 <div
@@ -182,29 +189,33 @@ function setAllExpanded(expanded: boolean) {
                 </div>
             </div>
 
-            <MatchupFields
-                v-for="(matchup, index) in form.matchups"
-                :key="matchup.key"
-                v-model="form.matchups[index]"
-                :title="`個人對戰 ${index + 1}`"
-                :formats="formats"
-                :play-styles="playStyles"
-                :errors="form.errors"
-                :error-prefix="`matchups.${index}`"
-                @remove="form.matchups.splice(index, 1)"
-            />
+            <div ref="matchupList" class="space-y-3">
+                <MatchupFields
+                    v-for="(matchup, index) in form.matchups"
+                    :key="matchup.key"
+                    v-model="form.matchups[index]"
+                    :title="`個人對戰 ${index + 1}`"
+                    :formats="formats"
+                    :play-styles="playStyles"
+                    :errors="form.errors"
+                    :error-prefix="`matchups.${index}`"
+                    @remove="form.matchups.splice(index, 1)"
+                />
+            </div>
 
-            <TeamTieFields
-                v-for="(tie, index) in form.team_ties"
-                :key="tie.key"
-                v-model="form.team_ties[index]"
-                :title="`團體對決 ${index + 1}`"
-                :formats="formats"
-                :play-styles="playStyles"
-                :errors="form.errors"
-                :error-prefix="`team_ties.${index}`"
-                @remove="form.team_ties.splice(index, 1)"
-            />
+            <div ref="teamTieList" class="space-y-4">
+                <TeamTieFields
+                    v-for="(tie, index) in form.team_ties"
+                    :key="tie.key"
+                    v-model="form.team_ties[index]"
+                    :title="`團體對決 ${index + 1}`"
+                    :formats="formats"
+                    :play-styles="playStyles"
+                    :errors="form.errors"
+                    :error-prefix="`team_ties.${index}`"
+                    @remove="form.team_ties.splice(index, 1)"
+                />
+            </div>
 
             <div class="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" @click="addMatchup">

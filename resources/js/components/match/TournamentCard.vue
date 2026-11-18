@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RecordSplit from './RecordSplit.vue';
 import { Link } from '@inertiajs/vue3';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { CalendarDays, Lock, MapPin } from '@lucide/vue';
@@ -50,19 +51,17 @@ defineProps<{
                 <h3 class="leading-snug font-semibold">
                     {{ tournament.title }}
                 </h3>
-                <span
-                    v-if="
-                        tournament.wins !== null &&
-                        tournament.losses !== null &&
-                        tournament.wins + tournament.losses > 0
-                    "
-                    class="shrink-0 text-sm font-medium tabular-nums"
-                >
-                    <span class="text-emerald-600"
-                        >{{ tournament.wins }}勝</span
-                    >
-                    <span class="text-rose-600">{{ tournament.losses }}敗</span>
-                </span>
+                <RecordSplit
+                    class="shrink-0 text-right text-sm font-medium"
+                    :singles="{
+                        wins: tournament.wins,
+                        losses: tournament.losses,
+                    }"
+                    :doubles="{
+                        wins: tournament.doubles_wins,
+                        losses: tournament.doubles_losses,
+                    }"
+                />
             </div>
             <div
                 class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"

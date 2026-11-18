@@ -29,8 +29,10 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $updated_at
  * @property-read User $user
  * @property-read Photo|null $coverPhoto
- * @property-read int|null $wins_count  PlayerStats::withRecord() 才有
+ * @property-read int|null $wins_count  PlayerStats::withRecord() 才有（單打）
  * @property-read int|null $losses_count
+ * @property-read int|null $doubles_wins_count
+ * @property-read int|null $doubles_losses_count
  */
 #[Fillable(['title', 'starts_on', 'ends_on', 'venue', 'category', 'result_label', 'summary', 'is_public', 'cover_photo_id'])]
 class Tournament extends Model

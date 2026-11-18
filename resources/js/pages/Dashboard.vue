@@ -49,12 +49,27 @@ const privateCount = computed(
             </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatTile label="公開賽事" :value="stats.tournaments" />
-            <StatTile label="公開對戰場次" :value="stats.matches" />
             <StatTile
-                label="生涯勝率"
-                :value="stats.win_rate === null ? '—' : `${stats.win_rate}%`"
+                label="單打勝 - 敗"
+                :value="`${stats.singles.wins} - ${stats.singles.losses}`"
+            />
+            <StatTile
+                label="單打勝率"
+                :value="
+                    stats.singles.win_rate === null
+                        ? '—'
+                        : `${stats.singles.win_rate}%`
+                "
+            />
+            <StatTile
+                label="雙打勝率"
+                :value="
+                    stats.doubles.win_rate === null
+                        ? '—'
+                        : `${stats.doubles.win_rate}%`
+                "
             />
         </div>
 

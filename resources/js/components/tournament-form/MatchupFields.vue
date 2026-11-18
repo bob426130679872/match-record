@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
+import DragHandle from './DragHandle.vue';
 import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
@@ -55,7 +56,9 @@ const hasError = useExpandOnError(
     />
     <div v-else class="space-y-4 rounded-lg border bg-background p-4">
         <div class="flex items-center justify-between gap-2">
-            <div class="font-medium">{{ title }}</div>
+            <div class="flex items-center gap-1 font-medium">
+                <DragHandle />{{ title }}
+            </div>
             <div class="flex gap-1">
                 <Button
                     type="button"

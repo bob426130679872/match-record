@@ -7,10 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
+import DragHandle from './DragHandle.vue';
 import RubberRow from './RubberRow.vue';
 import ScoreInput from './ScoreInput.vue';
 import { blankMatchup, matchHasContent, type TeamTieForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
+import { useSortableList } from './useSortableList';
 
 const props = defineProps<{
     title: string;
@@ -83,6 +85,18 @@ const tieWon = computed(() => {
     return ours > theirs;
 });
 
+const rubberList = ref<HTMLElement | null>(null);
+
+// 拖曳後點次跟著順序走：沿用原本用到的點次號碼，由小到大重新分配
+useSortableList(
+    rubberList,
+    () => tie.value.rubbers,
+    (rubbers) => {
+        const numbers = rubbers.map((r) => r.rubber_no).sort((a, b) => a - b);
+        rubbers.forEach((r, i) => (r.rubber_no = numbers[i]));
+    },
+);
+
 /** 依點數一次補齊或刪掉尾端的點；刪到有填資料的點先確認 */
 function setRubberCount(count: number | null) {
     if (count === null || !Number.isInteger(count)) {
@@ -118,36 +132,43 @@ function setRubberCount(count: number | null) {
 </script>
 
 <template>
-    <button
+    <div
         v-if="!tie.expanded"
-        type="button"
-        class="flex w-full items-center gap-3 rounded-xl border bg-muted/30 px-3 py-3 text-left text-sm transition-colors hover:bg-muted/60"
+        class="flex items-center gap-1 rounded-xl border bg-muted/30 pl-1 text-sm transition-colors hover:bg-muted/60"
         :class="{ 'border-destructive': hasError }"
-        aria-expanded="false"
-        @click="tie.expanded = true"
     >
-        <WinLossBadge :won="tieWon" />
-        <span class="shrink-0 font-semibold">{{ title }}</span>
-        <span
-            v-if="tie.stage"
-            class="hidden shrink-0 text-xs text-muted-foreground sm:inline"
-            >{{ tie.stage }}</span
+        <DragHandle />
+        <button
+            type="button"
+            class="flex min-w-0 flex-1 items-center gap-3 py-3 pr-3 text-left"
+            aria-expanded="false"
+            @click="tie.expanded = true"
         >
-        <span class="min-w-0 flex-1 truncate"
-            ><span class="text-muted-foreground">vs</span>
-            {{ tie.opponent_team || '（未填隊名）' }}</span
-        >
-        <span class="shrink-0 text-xs text-muted-foreground"
-            >{{ tie.rubbers.length }} 點</span
-        >
-        <span class="shrink-0 font-semibold tabular-nums"
-            >{{ points.ours ?? '—' }} : {{ points.theirs ?? '—' }}</span
-        >
-        <ChevronDown class="size-4 shrink-0 text-muted-foreground" />
-    </button>
+            <WinLossBadge :won="tieWon" />
+            <span class="shrink-0 font-semibold">{{ title }}</span>
+            <span
+                v-if="tie.stage"
+                class="hidden shrink-0 text-xs text-muted-foreground sm:inline"
+                >{{ tie.stage }}</span
+            >
+            <span class="min-w-0 flex-1 truncate"
+                ><span class="text-muted-foreground">vs</span>
+                {{ tie.opponent_team || '（未填隊名）' }}</span
+            >
+            <span class="shrink-0 text-xs text-muted-foreground"
+                >{{ tie.rubbers.length }} 點</span
+            >
+            <span class="shrink-0 font-semibold tabular-nums"
+                >{{ points.ours ?? '—' }} : {{ points.theirs ?? '—' }}</span
+            >
+            <ChevronDown class="size-4 shrink-0 text-muted-foreground" />
+        </button>
+    </div>
     <div v-else class="space-y-4 rounded-xl border bg-muted/30 p-4">
         <div class="flex items-center justify-between">
-            <div class="font-semibold">{{ title }}</div>
+            <div class="flex items-center gap-1 font-semibold">
+                <DragHandle />{{ title }}
+            </div>
             <div class="flex gap-1">
                 <Button
                     type="button"
@@ -296,19 +317,21 @@ function setRubberCount(count: number | null) {
                         </option>
                     </select>
                     <span class="text-muted-foreground"
-                        >減少點數會從最後一點刪起</span
+                        >減少點數會從最後一點刪起；按住左邊的把手可以拖曳調整順序</span
                     >
                 </div>
                 <InputError :message="error('rubbers')" />
-                <RubberRow
-                    v-for="(rubber, index) in tie.rubbers"
-                    :key="rubber.key"
-                    v-model="tie.rubbers[index]"
-                    :formats="formats"
-                    :play-styles="playStyles"
-                    :errors="errors"
-                    :error-prefix="`${errorPrefix}.rubbers.${index}`"
-                />
+                <div ref="rubberList" class="space-y-3">
+                    <RubberRow
+                        v-for="(rubber, index) in tie.rubbers"
+                        :key="rubber.key"
+                        v-model="tie.rubbers[index]"
+                        :formats="formats"
+                        :play-styles="playStyles"
+                        :errors="errors"
+                        :error-prefix="`${errorPrefix}.rubbers.${index}`"
+                    />
+                </div>
             </template>
         </div>
     </div>

@@ -60,10 +60,11 @@ test('the player page shows public tournaments and career stats', function () {
             ->component('public/Player')
             ->where('player.username', 'ace')
             ->where('stats.tournaments', 2)
-            ->where('stats.matches', 3)
-            ->where('stats.wins', 2)
-            ->where('stats.losses', 1)
-            ->where('stats.win_rate', 66.7)
+            ->where('stats.singles.matches', 3)
+            ->where('stats.singles.wins', 2)
+            ->where('stats.singles.losses', 1)
+            ->where('stats.singles.win_rate', 66.7)
+            ->where('stats.doubles.matches', 0)
             ->has('tournaments.data', 2)
             ->where('tournaments.data.0.title', '球館月賽')
             ->where('tournaments.data.0.wins', 1)
@@ -158,3 +159,86 @@ test('the home page does not list anyone\'s tournaments', function () {
             ->component('public/Home')
             ->missing('latestTournaments'));
 });
+
+function addDoubles(User $user): void
+{
+    app(SaveTournament::class)->handle($user, TournamentPayload::make([
+        'title' => '雙打邀請賽',
+        'starts_on' => '2026-10-01',
+        'category' => 'doubles',
+        'matchups' => [
+            TournamentPayload::match([
+                'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明',
+                'play_styles' => ['chopper'], 'our_games' => 0, 'their_games' => 3, 'game_scores' => [],
+            ]),
+            TournamentPayload::match([
+                'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '甲 / 乙',
+                'play_styles' => [], 'game_scores' => [],
+            ]),
+            TournamentPayload::match([
+                'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明 / 丙',
+                'play_styles' => [], 'our_games' => 2, 'their_games' => 3, 'game_scores' => [],
+            ]),
+        ],
+    ]));
+}
+
+test('singles and doubles are counted separately everywhere', function () {
+    $user = seedPlayer();
+    addDoubles($user);
+
+    $this->get('/@ace')
+        ->assertInertia(fn ($page) => $page
+            ->where('stats.tournaments', 3)
+            ->where('stats.singles.matches', 3)
+            ->where('stats.singles.wins', 2)
+            ->where('stats.singles.games_won', 7)
+            ->where('stats.singles.games_lost', 5)
+            ->where('stats.doubles.matches', 3)
+            ->where('stats.doubles.wins', 1)
+            ->where('stats.doubles.games_won', 5)
+            ->where('stats.doubles.games_lost', 7)
+            ->where('statsOptions.stages', ['八強'])
+            // 賽事卡片：單打、雙打勝敗分開
+            ->where('tournaments.data.0.title', '雙打邀請賽')
+            ->where('tournaments.data.0.wins', 0)
+            ->where('tournaments.data.0.losses', 0)
+            ->where('tournaments.data.0.doubles_wins', 1)
+            ->where('tournaments.data.0.doubles_losses', 2)
+            // 常交手只看單打：雙打碰到王小明的那場不算
+            ->where('frequentOpponents.0.name', '王小明')
+            ->where('frequentOpponents.0.matches', 2));
+
+    // 交手紀錄只看單打
+    $this->get(route('players.show', ['user' => 'ace', 'opponent' => '王小明']))
+        ->assertInertia(fn ($page) => $page
+            ->where('headToHead.wins', 2)
+            ->where('headToHead.losses', 0)
+            ->has('headToHead.matches', 2));
+});
+
+test('the win rate is recalculated for each filter', function (array $stats, array $singles, array $doubles) {
+    $user = seedPlayer();
+    addDoubles($user);
+
+    $this->get(route('players.show', ['user' => 'ace', 'stats' => $stats]))
+        ->assertInertia(fn ($page) => $page
+            ->where('stats.singles.matches', $singles[0])
+            ->where('stats.singles.wins', $singles[1])
+            ->where('stats.doubles.matches', $doubles[0])
+            ->where('stats.doubles.wins', $doubles[1])
+            ->where('stats.singles.win_rate', fn ($rate) => $singles[0] > 0 ? $rate == round($singles[1] / $singles[0] * 100, 1) : $rate === null)
+            // 統計條件不影響賽事列表
+            ->has('tournaments.data', 3));
+})->with([
+    'no filter' => [[], [3, 2], [3, 1]],
+    'individual events' => [['source' => 'individual'], [2, 1], [3, 1]],
+    'team rubbers' => [['source' => 'team'], [1, 1], [0, 0]],
+    'year' => [['year' => 2025], [1, 1], [0, 0]],
+    'category' => [['category' => 'doubles'], [0, 0], [3, 1]],
+    'stage' => [['stage' => '八強'], [2, 1], [3, 1]],
+    'play style' => [['play_style' => 'chopper'], [0, 0], [1, 0]],
+    'opponent keyword' => [['opponent' => '王'], [2, 2], [2, 0]],
+    'nothing matches' => [['opponent' => '沒有這個人'], [0, 0], [0, 0]],
+    'unknown values are ignored' => [['source' => 'x', 'category' => 'x', 'play_style' => 'x'], [3, 2], [3, 1]],
+]);

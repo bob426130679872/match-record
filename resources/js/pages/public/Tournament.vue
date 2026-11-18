@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { CalendarDays, ChevronLeft, Lock, MapPin, Pencil } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MatchupView from '@/components/match/MatchupView.vue';
+import RecordSplit from '@/components/match/RecordSplit.vue';
 import TeamTieView from '@/components/match/TeamTieView.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,13 +19,18 @@ const props = defineProps<{
     canEdit: boolean;
 }>();
 
+/** 本人出賽的勝敗，單打和雙打分開 */
 const record = computed(() => {
-    const all = [
+    const mine = [
         ...props.tournament.matchups,
         ...props.tournament.team_ties.flatMap((tie) => tie.rubbers),
     ].filter((m) => m.involves_owner);
-    const wins = all.filter((m) => m.won).length;
-    return { wins, losses: all.length - wins };
+    const count = (format: string) => {
+        const matches = mine.filter((m) => m.format === format);
+        const wins = matches.filter((m) => m.won).length;
+        return { wins, losses: matches.length - wins };
+    };
+    return { singles: count('singles'), doubles: count('doubles') };
 });
 
 const viewing = ref<Photo | null>(null);
@@ -84,13 +90,11 @@ const viewing = ref<Photo | null>(null);
             </div>
         </div>
         <div class="flex items-center gap-3">
-            <div
-                v-if="record.wins + record.losses > 0"
-                class="text-lg font-semibold tabular-nums"
-            >
-                <span class="text-emerald-600">{{ record.wins }}勝</span>
-                <span class="text-rose-600">{{ record.losses }}敗</span>
-            </div>
+            <RecordSplit
+                class="text-right text-lg font-semibold"
+                :singles="record.singles"
+                :doubles="record.doubles"
+            />
             <Button v-if="canEdit" variant="outline" size="sm" as-child>
                 <Link :href="edit(tournament.id)"><Pencil /> 編輯</Link>
             </Button>
@@ -111,7 +115,7 @@ const viewing = ref<Photo | null>(null);
             <div
                 v-for="matchup in tournament.matchups"
                 :key="matchup.id"
-                class="p-4"
+                class="px-4 py-3"
             >
                 <MatchupView :matchup="matchup" :owner-name="player.name" />
             </div>

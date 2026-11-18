@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\MatchFormat;
+use App\Enums\PlayStyle;
 use App\Enums\TournamentCategory;
 use App\Http\Resources\MatchupResource;
 use App\Http\Resources\TournamentResource;
@@ -9,6 +11,7 @@ use App\Models\Matchup;
 use App\Models\Tournament;
 use App\Models\User;
 use App\Queries\PlayerStats;
+use App\Queries\StatsFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +59,12 @@ class PlayerController extends Controller
                 'forehand_rubber' => $user->forehand_rubber,
                 'backhand_rubber' => $user->backhand_rubber,
             ],
-            'stats' => PlayerStats::career($user),
+            'stats' => PlayerStats::career($user, $statsFilter = StatsFilter::fromRequest($request)),
+            'statsFilter' => $statsFilter->toArray(),
+            'statsOptions' => fn () => [
+                'play_styles' => PlayStyle::options(),
+                'stages' => PlayerStats::stages($user),
+            ],
             'frequentOpponents' => PlayerStats::frequentOpponents($user),
             'tournaments' => [
                 'data' => TournamentResource::collection($tournaments->getCollection())->resolve($request),
@@ -75,7 +83,7 @@ class PlayerController extends Controller
     }
 
     /**
-     * 與某位對手的歷史交手：總戰績與每一場。
+     * 與某位對手的單打交手：總戰績與每一場。
      *
      * @return array{opponent: string, wins: int, losses: int, matches: array<int, array<string, mixed>>}
      */
@@ -84,6 +92,7 @@ class PlayerController extends Controller
         $matches = Matchup::query()
             ->where('opponent_name', $opponent)
             ->where('involves_owner', true)
+            ->where('format', MatchFormat::Singles)
             ->whereHas('tournament', fn (Builder $q) => $q->where('user_id', $user->id)->where('is_public', true))
             ->with(['tournament', 'teamTie'])
             ->get()

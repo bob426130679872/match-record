@@ -45,6 +45,8 @@ class TournamentResource extends JsonResource
             'cover_url' => $cover?->url(),
             'wins' => $this->wins_count ?? null,
             'losses' => $this->losses_count ?? null,
+            'doubles_wins' => $this->doubles_wins_count ?? null,
+            'doubles_losses' => $this->doubles_losses_count ?? null,
             'user' => $this->whenLoaded('user', fn () => [
                 'username' => $this->user->username,
                 'name' => $this->user->name,

@@ -6,6 +6,7 @@ import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
+import DragHandle from './DragHandle.vue';
 import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
@@ -15,7 +16,7 @@ import type { MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
 
 /**
- * 團體賽的一點：精簡列只填單雙打、雙方選手與大比分，
+ * 團體賽的一點：第一列是類型與大比分，第二列是雙方選手，
  * 點次、打法、逐局小分、筆記收在「詳細」裡。
  */
 const props = defineProps<{
@@ -75,19 +76,13 @@ const hasError = useExpandOnError(
         @expand="rubber.expanded = true"
     />
     <div v-else class="rounded-lg border bg-background p-3">
-        <div
-            class="grid grid-cols-2 items-start gap-3 lg:grid-cols-[3.5rem_auto_minmax(0,1fr)_minmax(0,1fr)_auto_auto]"
-        >
-            <div
-                class="col-span-2 flex items-center justify-between lg:col-span-1 lg:block"
-            >
-                <span class="text-xs text-muted-foreground lg:block">點次</span>
-                <div class="font-semibold lg:mt-2">
-                    第 {{ rubber.rubber_no }} 點
-                </div>
+        <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
+            <div class="flex items-center gap-1 self-center">
+                <DragHandle />
+                <span class="font-semibold">第 {{ rubber.rubber_no }} 點</span>
             </div>
 
-            <div class="col-span-2 grid gap-1 lg:col-span-1">
+            <div class="grid gap-1">
                 <span class="text-xs text-muted-foreground">類型</span>
                 <div class="flex h-9 overflow-hidden rounded-md border">
                     <button
@@ -110,7 +105,39 @@ const hasError = useExpandOnError(
                 </div>
             </div>
 
-            <div class="col-span-2 grid gap-1 sm:col-span-1">
+            <div class="grid gap-1">
+                <span class="text-xs text-muted-foreground">大比分</span>
+                <ScoreInput
+                    v-model:ours="rubber.our_games"
+                    v-model:theirs="rubber.their_games"
+                />
+            </div>
+
+            <div class="ml-auto flex items-end gap-1">
+                <button
+                    type="button"
+                    class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                    :aria-expanded="showDetails"
+                    @click="showDetails = !showDetails"
+                >
+                    詳細
+                    <ChevronDown
+                        class="size-4 transition-transform"
+                        :class="{ 'rotate-180': showDetails }"
+                    />
+                </button>
+                <button
+                    type="button"
+                    class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                    @click="rubber.expanded = false"
+                >
+                    <ChevronUp class="size-4" /> 收合
+                </button>
+            </div>
+        </div>
+
+        <div class="mt-3 grid gap-3 sm:grid-cols-2">
+            <div class="grid min-w-0 gap-1">
                 <div class="flex items-center justify-between gap-2">
                     <Label
                         :for="id('teammates')"
@@ -165,7 +192,7 @@ const hasError = useExpandOnError(
                 <InputError :message="error('teammates')" />
             </div>
 
-            <div class="col-span-2 grid gap-1 sm:col-span-1">
+            <div class="grid min-w-0 gap-1">
                 <Label
                     :for="id('opponent_name')"
                     class="text-xs font-normal text-muted-foreground"
@@ -189,38 +216,6 @@ const hasError = useExpandOnError(
                     placeholder="例如：王小明"
                 />
                 <InputError :message="error('opponent_name')" />
-            </div>
-
-            <div class="grid gap-1">
-                <span class="text-xs text-muted-foreground">大比分</span>
-                <ScoreInput
-                    v-model:ours="rubber.our_games"
-                    v-model:theirs="rubber.their_games"
-                />
-            </div>
-
-            <div class="flex items-end justify-end gap-1 self-end lg:h-full">
-                <button
-                    type="button"
-                    class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-                    title="收合成一列"
-                    aria-label="收合成一列"
-                    @click="rubber.expanded = false"
-                >
-                    <ChevronUp class="size-4" />
-                </button>
-                <button
-                    type="button"
-                    class="inline-flex h-10 items-center gap-1 rounded-md px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-                    :aria-expanded="showDetails"
-                    @click="showDetails = !showDetails"
-                >
-                    詳細
-                    <ChevronDown
-                        class="size-4 transition-transform"
-                        :class="{ 'rotate-180': showDetails }"
-                    />
-                </button>
             </div>
         </div>
 

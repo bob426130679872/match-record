@@ -59,8 +59,11 @@ export type TournamentCard = {
     is_public: boolean;
     cover_thumb_url: string | null;
     cover_url: string | null;
+    /** 本人出賽的單打勝敗 */
     wins: number | null;
     losses: number | null;
+    doubles_wins: number | null;
+    doubles_losses: number | null;
     user?: PlayerSummary;
 };
 
@@ -73,12 +76,34 @@ export type TournamentDetail = TournamentCard & {
     photos: Photo[];
 };
 
-export type CareerStats = {
-    tournaments: number;
+export type WinLossRecord = {
     matches: number;
     wins: number;
     losses: number;
     win_rate: number | null;
+    games_won: number;
+    games_lost: number;
+};
+
+/** 單打、雙打分開計算 */
+export type CareerStats = {
+    tournaments: number;
+    singles: WinLossRecord;
+    doubles: WinLossRecord;
+};
+
+export type StatsFilter = {
+    source: 'all' | 'individual' | 'team';
+    year: number | null;
+    category: string | null;
+    stage: string | null;
+    play_style: string | null;
+    opponent: string | null;
+};
+
+export type StatsOptions = {
+    play_styles: Option[];
+    stages: string[];
 };
 
 export type FormOptions = {

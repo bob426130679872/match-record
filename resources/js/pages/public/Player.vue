@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import type { FormDataConvertible } from '@inertiajs/core';
 import { Head, Link, router } from '@inertiajs/vue3';
 import { Search, Swords, X } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MatchupView from '@/components/match/MatchupView.vue';
-import StatTile from '@/components/match/StatTile.vue';
 import TournamentCard from '@/components/match/TournamentCard.vue';
+import WinRatePanel from '@/components/match/WinRatePanel.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useInitials } from '@/composables/useInitials';
+import { statsQuery } from '@/lib/stats';
 import { show as playerShow } from '@/routes/players';
 import { edit as profileEdit } from '@/routes/profile';
 import { show as tournamentShow } from '@/routes/tournaments';
@@ -16,6 +18,8 @@ import type {
     CareerStats,
     Matchup,
     Option,
+    StatsFilter,
+    StatsOptions,
     TournamentCard as Card,
 } from '@/types';
 
@@ -37,6 +41,8 @@ const props = defineProps<{
         backhand_rubber: string | null;
     };
     stats: CareerStats;
+    statsFilter: StatsFilter;
+    statsOptions: StatsOptions;
     frequentOpponents: {
         name: string;
         matches: number;
@@ -96,18 +102,44 @@ const timeline = computed(() => {
     return groups;
 });
 
-function applyFilters(changes: Partial<Filters>) {
-    const next = { ...props.filters, ...changes };
-    const query = Object.fromEntries(
-        Object.entries(next).filter(
+/** 賽事列表的條件和勝率的條件都放在網址上，彼此保留 */
+function buildQuery(filters: Filters, stats: StatsFilter) {
+    const query: Record<string, FormDataConvertible> = Object.fromEntries(
+        Object.entries(filters).filter(
             ([, value]) => value !== null && value !== '',
         ),
     );
-    router.get(playerShow.url(props.player.username), query, {
-        preserveScroll: true,
-        preserveState: true,
-        replace: true,
-    });
+    const statsParams = statsQuery(stats);
+    if (Object.keys(statsParams).length > 0) {
+        query.stats = statsParams;
+    }
+    return query;
+}
+
+function applyFilters(changes: Partial<Filters>) {
+    router.get(
+        playerShow.url(props.player.username),
+        buildQuery({ ...props.filters, ...changes }, props.statsFilter),
+        { preserveScroll: true, preserveState: true, replace: true },
+    );
+}
+
+const statsLoading = ref(false);
+
+/** 勝率條件改變時只重抓統計，不重抓賽事列表 */
+function applyStatsFilter(changes: Partial<StatsFilter>) {
+    router.get(
+        playerShow.url(props.player.username),
+        buildQuery(props.filters, { ...props.statsFilter, ...changes }),
+        {
+            only: ['stats', 'statsFilter'],
+            preserveScroll: true,
+            preserveState: true,
+            replace: true,
+            onStart: () => (statsLoading.value = true),
+            onFinish: () => (statsLoading.value = false),
+        },
+    );
 }
 
 function search() {
@@ -118,7 +150,10 @@ function clearFilters() {
     keyword.value = '';
     router.get(
         playerShow.url(props.player.username),
-        {},
+        buildQuery(
+            { year: null, category: null, q: null, opponent: null },
+            props.statsFilter,
+        ),
         { preserveScroll: true },
     );
 }
@@ -156,16 +191,19 @@ function tournamentHref(id: number) {
         </Button>
     </section>
 
-    <section class="mt-6 grid grid-cols-3 gap-3">
-        <StatTile label="總參賽數" :value="stats.tournaments" />
-        <StatTile label="總對戰場次" :value="stats.matches" />
-        <StatTile
-            label="生涯勝率"
-            :value="stats.win_rate === null ? '—' : `${stats.win_rate}%`"
-        />
-    </section>
+    <WinRatePanel
+        :stats="stats"
+        :filter="statsFilter"
+        :options="statsOptions"
+        :years="years"
+        :categories="categories"
+        :loading="statsLoading"
+        @change="applyStatsFilter"
+    />
 
-    <section class="mt-6 space-y-3">
+    <h2 class="mt-8 text-lg font-semibold">賽事紀錄</h2>
+
+    <section class="mt-3 space-y-3">
         <div class="flex flex-wrap gap-2">
             <select
                 class="h-9 rounded-md border bg-background px-3 text-sm"
