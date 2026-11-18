@@ -6,21 +6,34 @@ use App\Enums\MatchFormat;
 use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * 儲存賽事與底下所有對戰。對戰與團體對決每次整批重建（照片不動），
  * 表單送來的順序就是顯示順序。
+ *
+ * 共同編輯：賽事永遠屬於建立者，共編者存檔不會改變擁有者。
+ * 編輯時帶上表單載入當下的 lock_version，若期間有人存過檔就擋下，避免整批覆蓋別人的修改。
  */
 class SaveTournament
 {
     /**
+     * @param  User  $user  新增時是建立者；編輯時不使用（賽事擁有者不變）
      * @param  array<string, mixed>  $data  TournamentRequest 驗證過的資料
+     *
+     * @throws ValidationException 編輯期間有人先存過檔
      */
     public function handle(User $user, array $data, ?Tournament $tournament = null): Tournament
     {
         return DB::transaction(function () use ($user, $data, $tournament) {
-            $tournament ??= new Tournament;
-            $tournament->user()->associate($user);
+            if ($tournament === null) {
+                $tournament = new Tournament;
+                $tournament->user()->associate($user);
+            } else {
+                $this->guardAgainstStaleEdit($tournament, $data['lock_version'] ?? null);
+                $tournament->lock_version++;
+            }
+
             $tournament->fill([
                 'title' => $data['title'],
                 'starts_on' => $data['starts_on'],
@@ -54,6 +67,21 @@ class SaveTournament
 
             return $tournament;
         });
+    }
+
+    /**
+     * 鎖住這一列再比對版本，兩個人同時按儲存也只有一個會成功。
+     */
+    private function guardAgainstStaleEdit(Tournament $tournament, mixed $expected): void
+    {
+        $current = (int) Tournament::query()->whereKey($tournament->id)->lockForUpdate()->value('lock_version');
+        $tournament->lock_version = $current;
+
+        if ($expected !== null && (int) $expected !== $current) {
+            throw ValidationException::withMessages([
+                'lock_version' => '這場賽事在你編輯期間被其他人修改過了。請先複製你改的內容，重新整理頁面後再修改。',
+            ]);
+        }
     }
 
     /**

@@ -71,6 +71,7 @@ export type TournamentDetail = TournamentCard & {
     summary: string | null;
     summary_html: string | null;
     cover_photo_id: number | null;
+    lock_version: number;
     matchups: Matchup[];
     team_ties: TeamTie[];
     photos: Photo[];

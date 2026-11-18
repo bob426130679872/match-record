@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { ChevronDown, ChevronUp, Trash2 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
@@ -15,6 +14,7 @@ import PlayStyleTags from './PlayStyleTags.vue';
 import ScoreInput from './ScoreInput.vue';
 import { type MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
+import { useTournamentOwner } from './useTournamentOwner';
 
 /** 個人賽的一場（團體賽各點用 RubberRow） */
 const props = defineProps<{
@@ -37,7 +37,8 @@ const totalGames = computed(
 
 const showScores = ref(matchup.value.game_scores.length > 0);
 
-const ownerName = computed(() => usePage().props.auth.user.name);
+const owner = useTournamentOwner();
+const ownerName = computed(() => owner.value.name);
 
 const hasError = useExpandOnError(
     () => props.errors,
@@ -118,7 +119,11 @@ const hasError = useExpandOnError(
 
         <div class="grid gap-4 sm:grid-cols-2">
             <div v-if="matchup.format === 'doubles'" class="grid gap-2">
-                <Label :for="id('teammates')">我方（你和搭檔）</Label>
+                <Label :for="id('teammates')">{{
+                    owner.isMe
+                        ? '我方（你和搭檔）'
+                        : `我方（${ownerName}和搭檔）`
+                }}</Label>
                 <div class="flex items-center gap-2">
                     <span class="shrink-0 text-sm">{{ ownerName }} /</span>
                     <Input

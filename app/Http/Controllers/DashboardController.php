@@ -10,7 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * 個人管理後台：所有賽事（含私人）與快速新增。
+ * 個人管理後台：所有賽事（含私人）、別人開給我共同編輯的賽事與快速新增。
  */
 class DashboardController extends Controller
 {
@@ -25,8 +25,16 @@ class DashboardController extends Controller
             ->orderByDesc('id')
             ->get();
 
+        // 別人開給我共同編輯的賽事（不算進我的戰績）
+        $shared = $user->collaboratingTournaments()
+            ->with(['coverPhoto', 'user'])
+            ->orderByDesc('starts_on')
+            ->orderByDesc('tournaments.id')
+            ->get();
+
         return Inertia::render('Dashboard', [
             'tournaments' => TournamentResource::collection($tournaments)->resolve($request),
+            'sharedTournaments' => TournamentResource::collection($shared)->resolve($request),
             'stats' => PlayerStats::career($user),
         ]);
     }

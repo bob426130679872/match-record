@@ -18,15 +18,23 @@ import {
     type TournamentFormData,
 } from './types';
 import { useSortableList } from './useSortableList';
+import {
+    provideTournamentOwner,
+    type TournamentOwner,
+} from './useTournamentOwner';
 
 const props = defineProps<
     FormOptions & {
         form: InertiaForm<TournamentFormData>;
         submitLabel: string;
+        /** 編輯別人的賽事（共編）時傳入建立者；沒傳就是登入者自己 */
+        owner?: TournamentOwner;
     }
 >();
 
 const emit = defineEmits<{ submit: [] }>();
+
+provideTournamentOwner(() => props.owner);
 
 const matchupList = ref<HTMLElement | null>(null);
 const teamTieList = ref<HTMLElement | null>(null);
@@ -249,7 +257,12 @@ function setAllExpanded(expanded: boolean) {
                 <Spinner v-if="form.processing" />
                 {{ submitLabel }}
             </Button>
-            <span v-if="form.hasErrors" class="text-sm text-destructive"
+            <span
+                v-if="form.errors.lock_version"
+                class="text-sm text-destructive"
+                >{{ form.errors.lock_version }}</span
+            >
+            <span v-else-if="form.hasErrors" class="text-sm text-destructive"
                 >有欄位需要修正，請往上檢查紅字。</span
             >
             <slot name="actions" />

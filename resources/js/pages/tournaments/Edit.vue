@@ -2,6 +2,7 @@
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ExternalLink } from '@lucide/vue';
 import { computed } from 'vue';
+import CollaboratorManager from '@/components/tournament-form/CollaboratorManager.vue';
 import PhotoManager from '@/components/tournament-form/PhotoManager.vue';
 import TournamentForm from '@/components/tournament-form/TournamentForm.vue';
 import {
@@ -12,9 +13,16 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { dashboard } from '@/routes';
 import { destroy, show, update } from '@/routes/tournaments';
-import type { FormOptions, TournamentDetail } from '@/types';
+import type { FormOptions, PlayerSummary, TournamentDetail } from '@/types';
 
-const props = defineProps<FormOptions & { tournament: TournamentDetail }>();
+const props = defineProps<
+    FormOptions & {
+        tournament: TournamentDetail;
+        owner: PlayerSummary;
+        collaborators: PlayerSummary[];
+        canDelete: boolean;
+    }
+>();
 
 defineOptions({
     layout: {
@@ -26,7 +34,10 @@ defineOptions({
 });
 
 const page = usePage();
-const username = computed(() => page.props.auth.user.username);
+const ownerForForm = computed(() => ({
+    name: props.owner.name,
+    isMe: props.owner.username === page.props.auth.user.username,
+}));
 
 const form = useForm(formFromTournament(props.tournament));
 
@@ -58,7 +69,12 @@ function remove() {
             <h1 class="text-2xl font-bold">編輯賽事</h1>
             <Button variant="outline" size="sm" as-child>
                 <Link
-                    :href="show({ user: username, tournament: tournament.id })"
+                    :href="
+                        show({
+                            user: owner.username,
+                            tournament: tournament.id,
+                        })
+                    "
                     ><ExternalLink /> 查看公開頁</Link
                 >
             </Button>
@@ -72,16 +88,26 @@ function remove() {
 
         <Separator />
 
+        <CollaboratorManager
+            :tournament-id="tournament.id"
+            :owner="owner"
+            :collaborators="collaborators"
+        />
+
+        <Separator />
+
         <TournamentForm
             :form="form"
             :categories="categories"
             :formats="formats"
             :play-styles="playStyles"
+            :owner="ownerForForm"
             submit-label="儲存變更"
             @submit="submit"
         >
             <template #actions>
                 <Button
+                    v-if="canDelete"
                     type="button"
                     variant="ghost"
                     class="ml-auto text-destructive hover:text-destructive"

@@ -10,7 +10,11 @@ import { show as playerShow } from '@/routes/players';
 import { create, edit } from '@/routes/tournaments';
 import type { CareerStats, TournamentCard as Card } from '@/types';
 
-const props = defineProps<{ tournaments: Card[]; stats: CareerStats }>();
+const props = defineProps<{
+    tournaments: Card[];
+    sharedTournaments: Card[];
+    stats: CareerStats;
+}>();
 
 defineOptions({
     layout: {
@@ -94,5 +98,23 @@ const privateCount = computed(
                 :href="edit(tournament.id)"
             />
         </div>
+
+        <section v-if="sharedTournaments.length" class="space-y-3">
+            <div>
+                <h2 class="text-lg font-semibold">共同編輯的賽事</h2>
+                <p class="text-sm text-muted-foreground">
+                    別人開給你編輯權限的賽事，不算進你的戰績。
+                </p>
+            </div>
+            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <TournamentCard
+                    v-for="tournament in sharedTournaments"
+                    :key="tournament.id"
+                    :tournament="tournament"
+                    :href="edit(tournament.id)"
+                    show-author
+                />
+            </div>
+        </section>
     </div>
 </template>

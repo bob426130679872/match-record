@@ -57,9 +57,14 @@ class TournamentController extends Controller
 
         $this->loadDetail($tournament);
 
+        $tournament->load(['user', 'collaborators']);
+
         return Inertia::render('tournaments/Edit', [
             ...$this->formOptions(),
             'tournament' => (new TournamentResource($tournament))->detailed()->resolve($request),
+            'owner' => $this->playerPayload($tournament->user),
+            'collaborators' => $tournament->collaborators->map(fn (User $user) => $this->playerPayload($user))->all(),
+            'canDelete' => $request->user()?->can('delete', $tournament) ?? false,
         ]);
     }
 
@@ -67,9 +72,8 @@ class TournamentController extends Controller
     {
         Gate::authorize('update', $tournament);
 
-        /** @var User $user */
-        $user = $request->user();
-        $save->handle($user, $request->validated(), $tournament);
+        // 共編者存檔也不會改變擁有者，所以傳建立者進去
+        $save->handle($tournament->user, $request->validated(), $tournament);
 
         Inertia::flash('toast', ['type' => 'success', 'message' => '賽事已儲存。']);
 

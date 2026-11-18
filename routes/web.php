@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PhotoController;
 use App\Http\Controllers\PlayerController;
+use App\Http\Controllers\TournamentCollaboratorController;
 use App\Http\Controllers\TournamentController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,6 +20,13 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::resource('tournaments', TournamentController::class)->except(['index', 'show']);
+
+    Route::post('tournaments/{tournament}/collaborators', [TournamentCollaboratorController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('tournaments.collaborators.store');
+    Route::delete('tournaments/{tournament}/collaborators/{user:username}', [TournamentCollaboratorController::class, 'destroy'])
+        ->withoutScopedBindings()
+        ->name('tournaments.collaborators.destroy');
 
     Route::post('tournaments/{tournament}/photos', [PhotoController::class, 'store'])
         ->middleware('throttle:120,1')

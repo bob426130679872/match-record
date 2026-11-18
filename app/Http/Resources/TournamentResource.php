@@ -66,6 +66,7 @@ class TournamentResource extends JsonResource
                 'allow_unsafe_links' => false,
             ]),
             'cover_photo_id' => $cover?->id,
+            'lock_version' => $this->lock_version,
             'matchups' => MatchupResource::collection($this->matchups)->resolve($request),
             'team_ties' => TeamTieResource::collection($this->teamTies)->resolve($request),
             'photos' => $this->photos->map(fn (Photo $photo) => $photo->toPayload())->all(),

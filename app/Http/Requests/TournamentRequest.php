@@ -36,6 +36,8 @@ class TournamentRequest extends FormRequest
             'result_label' => ['nullable', 'string', 'max:50'],
             'summary' => ['nullable', 'string', 'max:20000'],
             'is_public' => ['required', 'boolean'],
+            // 編輯時表單載入當下的版本，用來偵測共編衝突
+            'lock_version' => ['nullable', 'integer', 'min:0'],
 
             'matchups' => ['present', 'array', 'max:'.self::MAX_MATCHUPS],
             ...$this->matchRules('matchups.*', withOwnerToggle: false),

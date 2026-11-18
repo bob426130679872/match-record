@@ -48,6 +48,8 @@ export type TournamentFormData = {
     result_label: string;
     summary: string;
     is_public: boolean;
+    /** 編輯時載入當下的版本；共編時用來偵測別人先存過檔 */
+    lock_version: number | null;
     matchups: MatchupForm[];
     team_ties: TeamTieForm[];
 };
@@ -192,6 +194,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             result_label: '',
             summary: '',
             is_public: true,
+            lock_version: null,
             matchups: [],
             team_ties: [],
         };
@@ -206,6 +209,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
         result_label: t.result_label ?? '',
         summary: t.summary ?? '',
         is_public: t.is_public,
+        lock_version: t.lock_version,
         matchups: t.matchups.map(matchupFromModel),
         team_ties: t.team_ties.map(teamTieFromModel),
     };
@@ -248,6 +252,7 @@ export function toPayload(data: TournamentFormData) {
         result_label: emptyToNull(data.result_label),
         summary: emptyToNull(data.summary),
         is_public: data.is_public,
+        lock_version: data.lock_version,
         matchups: data.matchups.map(matchupPayload),
         team_ties: data.team_ties.map((t) => ({
             opponent_team: t.opponent_team.trim(),

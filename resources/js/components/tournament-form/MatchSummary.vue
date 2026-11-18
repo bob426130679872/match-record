@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { ChevronDown } from '@lucide/vue';
 import { computed } from 'vue';
 import WinLossBadge from '@/components/match/WinLossBadge.vue';
 import DragHandle from './DragHandle.vue';
+import { useTournamentOwner } from './useTournamentOwner';
 import { matchWon, opponentText, ourSideText, type MatchupForm } from './types';
 
 /** 收合時的一列：勝負、標題、類型、雙方選手、大比分；整列點了就展開 */
@@ -15,7 +15,8 @@ const props = defineProps<{
 
 const emit = defineEmits<{ expand: [] }>();
 
-const ownerName = computed(() => usePage().props.auth.user.name);
+const owner = useTournamentOwner();
+const ownerName = computed(() => owner.value.name);
 const ours = computed(
     () => ourSideText(props.match, ownerName.value) || '（未填）',
 );

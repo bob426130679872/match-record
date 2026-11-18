@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
@@ -24,6 +25,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $result_label
  * @property string|null $summary
  * @property bool $is_public
+ * @property int $lock_version 每次存檔 +1，防止共編時互相覆蓋
  * @property int|null $cover_photo_id
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -89,6 +91,28 @@ class Tournament extends Model
     public function allMatchups(): HasMany
     {
         return $this->hasMany(Matchup::class);
+    }
+
+    /**
+     * 共同編輯者（不含建立者）。
+     *
+     * @return BelongsToMany<User, $this>
+     */
+    public function collaborators(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'tournament_collaborators')
+            ->withPivot('added_by')
+            ->withTimestamps()
+            ->orderBy('tournament_collaborators.id');
+    }
+
+    /**
+     * 建立者或共同編輯者。
+     */
+    public function isEditableBy(User $user): bool
+    {
+        return $user->id === $this->user_id
+            || $this->collaborators()->whereKey($user->id)->exists();
     }
 
     /**

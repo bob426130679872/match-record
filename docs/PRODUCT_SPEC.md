@@ -152,6 +152,13 @@ resources/js/
   - HEIC：前端選檔用 `image/*`，iPhone 會自動轉成 JPEG 上傳。直接拖曳 HEIC 檔時，伺服器要有 HEVC 解碼器（`libheif-plugin-libde265`）才能轉檔，沒有的話會回覆「無法讀取，請轉成 JPG」。Sail 開發環境沒有這個解碼器。
   - Phase 1 在請求中同步處理；Phase 2 改成背景佇列。
 
+#### 共同編輯（Collaborators，2026-11-18 加入）
+- 建立者在編輯頁輸入對方的 `@帳號代稱`，對方**直接**成為共同編輯者（不需接受邀請，一場最多 10 位）。
+- 共編者權限與建立者相同：編輯賽事與對戰、改公開設定、管理相簿、新增／移除其他共編者；**只有建立者能刪除賽事**。共編者可以自己退出。
+- 賽事永遠屬於建立者：只出現在建立者的戰績牆、只算建立者的戰績；表單裡的「我有出賽」指的是建立者。共編者的後台另有一區「共同編輯的賽事」。
+- 私人賽事對共編者也看得到。
+- 防止互相覆蓋：`tournaments.lock_version` 每次存檔 +1；送出時帶表單載入當下的版本，期間有人先存過就擋下並提示重新整理（整批重建的資料不能靜默覆蓋）。
+
 ### 3.3 模組三：對戰紀錄模組（Match & Team Tie Logs）
 
 在建立或編輯賽事的同一頁面中，使用者可依據賽事性質選擇「＋新增個人對戰」或「＋新增團體對決」。
@@ -217,7 +224,8 @@ erDiagram
 | 資料表 | 主要欄位 |
 |--------|----------|
 | `users` | `username`（unique，一律小寫）、`name`、`email`、`avatar_path`、`bio`、`blade`、`forehand_rubber`、`backhand_rubber`（`google_id` 在 Phase 2 加） |
-| `tournaments` | `user_id`、`title`、`starts_on`、`ends_on`（nullable，單日時為空）、`venue`、`category`（singles／doubles／team／friendly）、`result_label`、`summary`（Markdown）、`is_public`（預設 true）、`cover_photo_id`（nullable） |
+| `tournaments` | `user_id`、`title`、`starts_on`、`ends_on`（nullable，單日時為空）、`venue`、`category`（singles／doubles／team／friendly）、`result_label`、`summary`（Markdown）、`is_public`（預設 true）、`lock_version`（共編衝突偵測）、`cover_photo_id`（nullable） |
+| `tournament_collaborators` | `tournament_id`、`user_id`（unique 組合）、`added_by`；刪賽事或刪帳號時一併刪除 |
 | `photos` | `tournament_id`、`display_path`、`thumb_path`、`width`、`height`、`caption`、`sort_order`；檔案放在 `tournaments/{id}/`，刪賽事時整個資料夾刪掉 |
 | `team_ties` | `tournament_id`、`opponent_team`、`stage`、`our_points`、`their_points`、`points_manual`（是否手動覆寫）、`notes`、`sort_order` |
 | `matchups` | `tournament_id`、`team_tie_id`（nullable，有值代表團體賽的一點）、`rubber_no`（第幾點）、`format`（singles／doubles）、`stage`、`involves_owner`（本人是否出賽，統計用）、`teammates`（本人出賽的雙打填搭檔；本人沒出賽時填實際出賽的隊友）、`opponent_name`、`play_styles`（JSON 陣列）、`our_games`、`their_games`、`game_scores`（JSON，如 `[[11,8],[9,11]]`）、`notes`、`sort_order` |
@@ -249,13 +257,15 @@ erDiagram
 | GET | `/tournaments/{tournament}/edit` | 編輯賽事頁 |
 | PUT | `/tournaments/{tournament}` | 更新賽事資料 |
 | DELETE | `/tournaments/{tournament}` | 刪除賽事 |
+| POST | `/tournaments/{tournament}/collaborators` | 用帳號代稱加入共同編輯者 |
+| DELETE | `/tournaments/{tournament}/collaborators/{username}` | 移除共同編輯者（或自己退出） |
 | POST | `/tournaments/{tournament}/photos` | 上傳一張照片 |
 | PATCH | `/tournaments/{tournament}/photos/order` | 調整排序 |
 | PATCH | `/photos/{photo}` | 修改圖說、設為封面 |
 | DELETE | `/photos/{photo}` | 刪除照片 |
 | GET | `/settings/profile` | 個人檔案設定（Starter Kit 內建，擴充 username、Bio、器材、頭像） |
 
-> 照片獨立成自己的路由，原因見 [3.2 相簿](#賽事相簿管理-photo-gallery)。所有 `/tournaments/*` 與 `/photos/*` 都要經過 `TournamentPolicy`，只有賽事擁有者能操作。
+> 照片獨立成自己的路由，原因見 [3.2 相簿](#賽事相簿管理-photo-gallery)。所有 `/tournaments/*` 與 `/photos/*` 都要經過 `TournamentPolicy`：建立者與共同編輯者能操作，刪除賽事只限建立者。
 
 ---
 

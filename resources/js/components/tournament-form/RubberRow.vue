@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { usePage } from '@inertiajs/vue3';
 import { ChevronDown, ChevronUp } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
@@ -14,6 +13,7 @@ import PlayStyleTags from './PlayStyleTags.vue';
 import ScoreInput from './ScoreInput.vue';
 import type { MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
+import { useTournamentOwner } from './useTournamentOwner';
 
 /**
  * 團體賽的一點：第一列是類型與大比分，第二列是雙方選手，
@@ -28,7 +28,8 @@ const props = defineProps<{
 
 const rubber = defineModel<MatchupForm>({ required: true });
 
-const ownerName = computed(() => usePage().props.auth.user.name);
+const owner = useTournamentOwner();
+const ownerName = computed(() => owner.value.name);
 
 const id = (field: string) => `${props.errorPrefix}.${field}`;
 const error = (field: string) => props.errors[id(field)];
@@ -150,7 +151,7 @@ const hasError = useExpandOnError(
                             type="checkbox"
                             class="size-3.5"
                         />
-                        我有出賽
+                        {{ owner.isMe ? '我有出賽' : `${ownerName}有出賽` }}
                     </label>
                 </div>
                 <div
