@@ -140,6 +140,13 @@ resources/js/
 - 賽後總結與心得（Markdown 編輯器，支援分段記錄整場比賽的狀態與檢討）
 - 公開權限開關（`is_public`）：預設公開（顯示於個人主頁並可分享連結）；關閉則僅限本人登入後可見。
 
+**賽事相關文件（Documents）**（2026-11-19 新增）
+
+- 每場賽事可以上傳秩序冊、賽程表、成績公告等檔案：PDF、Word、Excel、PowerPoint、OpenDocument、CSV、文字檔與圖片，單檔 15MB、每場最多 30 個。不接受 HTML、SVG、程式檔等可能被瀏覽器執行的格式。
+- 原檔原樣保存在**不對外的 local disk**，只能透過下載路由取得，下載一律以附件（attachment）方式回應並帶 `nosniff`，不在瀏覽器裡直接開啟。
+- **預設不公開**：文件常含個資（秩序冊上的姓名、學校），只有建立者與共編者看得到；勾「公開」後，公開賽事頁才會列出，訪客才能下載。賽事本身改成私人時，公開的文件也一併看不到。
+- 可以改檔名（沒打副檔名會沿用原本的）、切換公開、刪除；共編者權限與建立者相同。
+
 **賽事相簿管理（Photo Gallery）**
 
 - 支援一次多張圖片拖曳上傳（JPG／PNG／WebP／HEIC，單張上限 15MB）。
@@ -228,6 +235,7 @@ erDiagram
 | `tournaments` | `user_id`、`title`、`starts_on`、`ends_on`（nullable，單日時為空）、`venue`、`category`（singles／doubles／team／friendly）、`result_label`、`summary`（Markdown）、`is_public`（預設 true）、`lock_version`（共編衝突偵測）、`cover_photo_id`（nullable） |
 | `tournament_collaborators` | `tournament_id`、`user_id`（unique 組合）、`added_by`；刪賽事或刪帳號時一併刪除 |
 | `photos` | `tournament_id`、`display_path`、`thumb_path`、`width`、`height`、`caption`、`sort_order`；檔案放在 `tournaments/{id}/`，刪賽事時整個資料夾刪掉 |
+| `tournament_documents` | `tournament_id`、`uploaded_by`、`name`（原始檔名）、`path`、`mime_type`、`size`、`is_public`、`sort_order`；檔案放在 local disk（不對外）的 `documents/tournaments/{id}/`，刪賽事時整個資料夾刪掉 |
 | `team_ties` | `tournament_id`、`opponent_team`、`stage`、`our_points`、`their_points`、`points_manual`（是否手動覆寫）、`notes`、`sort_order` |
 | `matchups` | `tournament_id`、`team_tie_id`（nullable，有值代表團體賽的一點）、`rubber_no`（第幾點）、`format`（singles／doubles）、`stage`、`involves_owner`（本人是否出賽，統計用）、`teammates`（本人出賽的雙打填搭檔；本人沒出賽時填實際出賽的隊友）、`opponent_name`、`play_styles`（JSON 陣列）、`our_games`、`their_games`（比分不詳時為 null）、`won`、`game_scores`（JSON，如 `[[11,8],[9,11]]`）、`notes`、`sort_order` |
 
@@ -264,6 +272,10 @@ erDiagram
 | PATCH | `/tournaments/{tournament}/photos/order` | 調整排序 |
 | PATCH | `/photos/{photo}` | 修改圖說、設為封面 |
 | DELETE | `/photos/{photo}` | 刪除照片 |
+| POST | `/tournaments/{tournament}/documents` | 上傳一個文件 |
+| PATCH | `/documents/{document}` | 改檔名、切換公開 |
+| DELETE | `/documents/{document}` | 刪除文件 |
+| GET | `/documents/{document}/download` | 下載（不需登入；不公開的文件只有編輯者能下載，其他人一律 404） |
 | GET | `/settings/profile` | 個人檔案設定（Starter Kit 內建，擴充 username、Bio、器材、頭像） |
 
 > 照片獨立成自己的路由，原因見 [3.2 相簿](#賽事相簿管理-photo-gallery)。所有 `/tournaments/*` 與 `/photos/*` 都要經過 `TournamentPolicy`：建立者與共同編輯者能操作，刪除賽事只限建立者。

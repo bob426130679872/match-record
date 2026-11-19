@@ -33,6 +33,17 @@ export type TeamTie = {
     rubbers: Matchup[];
 };
 
+export type TournamentDocument = {
+    id: number;
+    name: string;
+    size: number;
+    mime_type: string;
+    /** 公開賽事頁是否列出、訪客能否下載 */
+    is_public: boolean;
+    url: string;
+    uploaded_at: string | null;
+};
+
 export type Photo = {
     id: number;
     url: string;
@@ -78,6 +89,8 @@ export type TournamentDetail = TournamentCard & {
     matchups: Matchup[];
     team_ties: TeamTie[];
     photos: Photo[];
+    /** 編輯者看得到全部；其他人只有公開的 */
+    documents: TournamentDocument[];
 };
 
 export type WinLossRecord = {

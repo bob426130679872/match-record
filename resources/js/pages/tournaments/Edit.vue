@@ -3,6 +3,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import { ExternalLink } from '@lucide/vue';
 import { computed } from 'vue';
 import CollaboratorManager from '@/components/tournament-form/CollaboratorManager.vue';
+import DocumentManager from '@/components/tournament-form/DocumentManager.vue';
 import PhotoManager from '@/components/tournament-form/PhotoManager.vue';
 import TournamentForm from '@/components/tournament-form/TournamentForm.vue';
 import {
@@ -53,7 +54,7 @@ function submit() {
 function remove() {
     if (
         confirm(
-            `確定刪除「${props.tournament.title}」？對戰紀錄與相簿都會一起刪除，無法復原。`,
+            `確定刪除「${props.tournament.title}」？對戰紀錄、相簿與文件都會一起刪除，無法復原。`,
         )
     ) {
         router.delete(destroy.url(props.tournament.id));
@@ -84,6 +85,13 @@ function remove() {
             :tournament-id="tournament.id"
             :photos="tournament.photos"
             :cover-photo-id="tournament.cover_photo_id"
+        />
+
+        <Separator />
+
+        <DocumentManager
+            :tournament-id="tournament.id"
+            :documents="tournament.documents"
         />
 
         <Separator />

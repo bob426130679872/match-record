@@ -48,12 +48,18 @@ class Tournament extends Model
         // 資料庫 cascade 不會觸發 Photo 的刪檔事件，照片都放在同一個資料夾，整個刪掉
         static::deleting(function (Tournament $tournament) {
             Storage::disk(Photo::DISK)->deleteDirectory($tournament->photoDirectory());
+            Storage::disk(TournamentDocument::DISK)->deleteDirectory($tournament->documentDirectory());
         });
     }
 
     public function photoDirectory(): string
     {
         return "tournaments/{$this->id}";
+    }
+
+    public function documentDirectory(): string
+    {
+        return "documents/tournaments/{$this->id}";
     }
 
     protected function casts(): array
@@ -130,6 +136,14 @@ class Tournament extends Model
     public function photos(): HasMany
     {
         return $this->hasMany(Photo::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<TournamentDocument, $this>
+     */
+    public function documents(): HasMany
+    {
+        return $this->hasMany(TournamentDocument::class)->orderBy('sort_order')->orderBy('id');
     }
 
     /**

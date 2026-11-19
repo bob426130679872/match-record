@@ -3,6 +3,8 @@ import { Head, Link } from '@inertiajs/vue3';
 import {
     CalendarDays,
     ChevronLeft,
+    Download,
+    FileText,
     Lock,
     MapPin,
     Pencil,
@@ -15,7 +17,7 @@ import TeamTieView from '@/components/match/TeamTieView.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { formatDateRange } from '@/lib/format';
+import { formatDateRange, formatFileSize } from '@/lib/format';
 import { show as playerShow } from '@/routes/players';
 import { edit } from '@/routes/tournaments';
 import type { Photo, PlayerSummary, TournamentDetail } from '@/types';
@@ -171,6 +173,33 @@ const viewing = ref<Photo | null>(null);
                 >
             </button>
         </div>
+    </section>
+
+    <section v-if="tournament.documents.length" class="mt-8">
+        <h2 class="mb-3 text-lg font-semibold">相關文件</h2>
+        <ul class="divide-y overflow-hidden rounded-xl border bg-card">
+            <li v-for="doc in tournament.documents" :key="doc.id">
+                <a
+                    :href="doc.url"
+                    class="flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:bg-muted/50"
+                >
+                    <FileText class="size-5 shrink-0 text-muted-foreground" />
+                    <span class="min-w-0 flex-1 truncate font-medium">{{
+                        doc.name
+                    }}</span>
+                    <Lock
+                        v-if="!doc.is_public"
+                        class="size-3.5 shrink-0 text-muted-foreground"
+                        aria-label="不公開，只有編輯者看得到"
+                    />
+                    <span
+                        class="shrink-0 text-xs text-muted-foreground tabular-nums"
+                        >{{ formatFileSize(doc.size) }}</span
+                    >
+                    <Download class="size-4 shrink-0 text-muted-foreground" />
+                </a>
+            </li>
+        </ul>
     </section>
 
     <Dialog

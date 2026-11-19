@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Models\Photo;
 use App\Models\Tournament;
+use App\Models\TournamentDocument;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -22,6 +23,22 @@ class TournamentResource extends JsonResource
         $this->detailed = true;
 
         return $this;
+    }
+
+    /**
+     * 建立者與共編者看得到全部文件；其他人只看得到設為公開的。
+     *
+     * @return list<array{id: int, name: string, size: int, mime_type: string, is_public: bool, url: string, uploaded_at: string|null}>
+     */
+    private function documentsFor(Request $request): array
+    {
+        $user = $request->user();
+        $canEdit = $user !== null && $this->resource->isEditableBy($user);
+
+        return array_values($this->documents
+            ->filter(fn (TournamentDocument $document) => $canEdit || $document->is_public)
+            ->map(fn (TournamentDocument $document) => $document->toPayload())
+            ->all());
     }
 
     /**
@@ -71,6 +88,7 @@ class TournamentResource extends JsonResource
             'matchups' => MatchupResource::collection($this->matchups)->resolve($request),
             'team_ties' => TeamTieResource::collection($this->teamTies)->resolve($request),
             'photos' => $this->photos->map(fn (Photo $photo) => $photo->toPayload())->all(),
+            'documents' => $this->documentsFor($request),
         ];
     }
 }

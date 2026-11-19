@@ -93,7 +93,7 @@ class TournamentController extends Controller
 
     private function loadDetail(Tournament $tournament): void
     {
-        $tournament->load(['matchups', 'teamTies.rubbers', 'photos', 'coverPhoto']);
+        $tournament->load(['matchups', 'teamTies.rubbers', 'photos', 'coverPhoto', 'documents']);
     }
 
     /**
