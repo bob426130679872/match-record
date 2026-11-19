@@ -99,7 +99,7 @@ class PlayerController extends Controller
             ->sortByDesc(fn (Matchup $m) => $m->tournament->starts_on->toDateString().'-'.$m->tournament_id)
             ->values();
 
-        $wins = $matches->filter(fn (Matchup $m) => $m->won())->count();
+        $wins = $matches->filter(fn (Matchup $m) => $m->won)->count();
 
         return [
             'opponent' => $opponent,

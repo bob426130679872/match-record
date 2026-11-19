@@ -31,7 +31,7 @@ test('a user can create a tournament with individual matches', function () {
         ->and($match->play_styles)->toBe(['left', 'penhold'])
         ->and($match->game_scores)->toBe([[11, 8], [9, 11], [11, 6], [11, 7]])
         ->and($match->involves_owner)->toBeTrue()
-        ->and($match->won())->toBeTrue();
+        ->and($match->won)->toBeTrue();
 });
 
 test('team tie points are summed from rubbers unless entered manually', function () {
@@ -169,3 +169,48 @@ test('the dashboard lists private tournaments too', function () {
             ->component('Dashboard')
             ->has('tournaments', 2));
 });
+
+test('a match can be recorded with only the result when the score is unknown', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'category' => 'team',
+        'matchups' => [
+            TournamentPayload::match(['our_games' => null, 'their_games' => null, 'won' => false, 'game_scores' => []]),
+        ],
+        'team_ties' => [[
+            'opponent_team' => '台大',
+            'stage' => null,
+            'points_manual' => false,
+            'our_points' => null,
+            'their_points' => null,
+            'notes' => null,
+            'rubbers' => [
+                TournamentPayload::rubber(1, ['our_games' => null, 'their_games' => null, 'won' => true, 'game_scores' => []]),
+                TournamentPayload::rubber(2, ['our_games' => null, 'their_games' => null, 'won' => true, 'game_scores' => []]),
+                TournamentPayload::rubber(3, ['our_games' => 0, 'their_games' => 3, 'won' => true, 'game_scores' => []]),
+            ],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $individual = Matchup::whereNull('team_tie_id')->sole();
+    $tie = TeamTie::sole();
+
+    expect($individual->our_games)->toBeNull()
+        ->and($individual->won)->toBeFalse()
+        // 有局數時以局數為準，忽略送來的 won
+        ->and(Matchup::where('rubber_no', 3)->sole()->won)->toBeFalse()
+        ->and([$tie->our_points, $tie->their_points])->toBe([2, 1]);
+});
+
+test('an unknown score needs a result and cannot have game scores', function (array $match, string $errorKey) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('tournaments.store'), TournamentPayload::make(['matchups' => [TournamentPayload::match($match)]]))
+        ->assertSessionHasErrors($errorKey);
+})->with([
+    'no result' => [['our_games' => null, 'their_games' => null, 'game_scores' => []], 'matchups.0.won'],
+    'half a score' => [['our_games' => 3, 'their_games' => null, 'won' => true, 'game_scores' => []], 'matchups.0.their_games'],
+    'game scores without score' => [['our_games' => null, 'their_games' => null, 'won' => true], 'matchups.0.our_games'],
+]);

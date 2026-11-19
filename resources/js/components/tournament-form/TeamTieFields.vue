@@ -10,7 +10,12 @@ import type { Option } from '@/types';
 import DragHandle from './DragHandle.vue';
 import RubberRow from './RubberRow.vue';
 import ScoreInput from './ScoreInput.vue';
-import { blankMatchup, matchHasContent, type TeamTieForm } from './types';
+import {
+    blankMatchup,
+    matchHasContent,
+    matchWon,
+    type TeamTieForm,
+} from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useSortableList } from './useSortableList';
 
@@ -33,14 +38,11 @@ const computedPoints = computed(() => {
     let ours = 0;
     let theirs = 0;
     for (const r of tie.value.rubbers) {
-        if (
-            r.our_games === null ||
-            r.their_games === null ||
-            r.our_games === r.their_games
-        ) {
+        const won = matchWon(r);
+        if (won === null) {
             continue;
         }
-        if (r.our_games > r.their_games) {
+        if (won) {
             ours++;
         } else {
             theirs++;

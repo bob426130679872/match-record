@@ -10,7 +10,7 @@ use Illuminate\Support\Carbon;
 
 /**
  * 一場對戰：個人賽的一場，或團體賽的一點（team_tie_id 有值）。
- * 勝敗不存欄位，由局數判斷（大比分不允許平手）。
+ * 勝敗存在 won；有局數時由局數決定（大比分不允許平手），比分不詳時只記勝敗。
  *
  * @property int $id
  * @property int $tournament_id
@@ -22,8 +22,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $teammates
  * @property string $opponent_name
  * @property list<string>|null $play_styles
- * @property int $our_games
- * @property int $their_games
+ * @property int|null $our_games 比分不詳時是 null
+ * @property int|null $their_games
+ * @property bool $won
  * @property list<array{0: int, 1: int}>|null $game_scores
  * @property string|null $notes
  * @property int $sort_order
@@ -32,7 +33,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'team_tie_id', 'rubber_no', 'format', 'stage', 'involves_owner', 'teammates', 'opponent_name',
-    'play_styles', 'our_games', 'their_games', 'game_scores', 'notes', 'sort_order',
+    'play_styles', 'our_games', 'their_games', 'won', 'game_scores', 'notes', 'sort_order',
 ])]
 class Matchup extends Model
 {
@@ -41,6 +42,7 @@ class Matchup extends Model
         return [
             'format' => MatchFormat::class,
             'involves_owner' => 'boolean',
+            'won' => 'boolean',
             'play_styles' => 'array',
             'game_scores' => 'array',
         ];
@@ -62,8 +64,8 @@ class Matchup extends Model
         return $this->belongsTo(TeamTie::class);
     }
 
-    public function won(): bool
+    public function hasScore(): bool
     {
-        return $this->our_games > $this->their_games;
+        return $this->our_games !== null && $this->their_games !== null;
     }
 }

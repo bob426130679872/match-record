@@ -121,8 +121,22 @@ class SaveTournament
     {
         return count(array_filter(
             $rubbers,
-            fn (array $rubber) => ((int) $rubber['our_games'] > (int) $rubber['their_games']) === $won,
+            fn (array $rubber) => self::matchWon($rubber) === $won,
         ));
+    }
+
+    /**
+     * 有大比分就看局數，比分不詳時用表單勾的勝負。
+     *
+     * @param  array<string, mixed>  $match
+     */
+    private static function matchWon(array $match): bool
+    {
+        if (($match['our_games'] ?? null) !== null && ($match['their_games'] ?? null) !== null) {
+            return (int) $match['our_games'] > (int) $match['their_games'];
+        }
+
+        return (bool) $match['won'];
     }
 
     /**
@@ -142,8 +156,9 @@ class SaveTournament
             'teammates' => $match['teammates'] ?? null,
             'opponent_name' => trim($match['opponent_name']),
             'play_styles' => $styles === [] ? null : array_values(array_unique($styles)),
-            'our_games' => $match['our_games'],
-            'their_games' => $match['their_games'],
+            'our_games' => $match['our_games'] ?? null,
+            'their_games' => $match['their_games'] ?? null,
+            'won' => self::matchWon($match),
             'game_scores' => $games === [] ? null : array_map(fn (array $g) => [(int) $g[0], (int) $g[1]], $games),
             'notes' => $match['notes'] ?? null,
         ];

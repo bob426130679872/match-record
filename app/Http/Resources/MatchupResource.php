@@ -35,7 +35,7 @@ class MatchupResource extends JsonResource
             'their_games' => $this->their_games,
             'game_scores' => $this->game_scores ?? [],
             'notes' => $this->notes,
-            'won' => $this->won(),
+            'won' => $this->won,
         ];
     }
 }

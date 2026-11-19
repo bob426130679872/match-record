@@ -11,7 +11,7 @@ import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
 import PlayStyleTags from './PlayStyleTags.vue';
-import ScoreInput from './ScoreInput.vue';
+import ResultInput from './ResultInput.vue';
 import { type MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useTournamentOwner } from './useTournamentOwner';
@@ -170,14 +170,15 @@ const hasError = useExpandOnError(
 
         <div class="grid gap-2">
             <Label>大比分（局數）</Label>
-            <ScoreInput
-                v-model:ours="matchup.our_games"
-                v-model:theirs="matchup.their_games"
+            <ResultInput v-model="matchup" />
+            <InputError
+                :message="
+                    error('our_games') ?? error('their_games') ?? error('won')
+                "
             />
-            <InputError :message="error('our_games') ?? error('their_games')" />
         </div>
 
-        <div>
+        <div v-if="!matchup.score_unknown">
             <button
                 type="button"
                 class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"

@@ -21,6 +21,9 @@ export type MatchupForm = {
     play_styles: string[];
     our_games: number | null;
     their_games: number | null;
+    /** 比分不詳：不填局數，只記勝負（won） */
+    score_unknown: boolean;
+    won: boolean | null;
     game_scores: GameRow[];
     notes: string;
     /** 只是畫面狀態：展開編輯或收合成一列，不會送出 */
@@ -69,6 +72,8 @@ export function blankMatchup(rubberNo = 1): MatchupForm {
         play_styles: [],
         our_games: null,
         their_games: null,
+        score_unknown: false,
+        won: null,
         game_scores: [],
         notes: '',
         expanded: true,
@@ -129,6 +134,9 @@ export function ourSideText(m: MatchupForm, ownerName: string): string {
 }
 
 export function matchWon(m: MatchupForm): boolean | null {
+    if (m.score_unknown) {
+        return m.won;
+    }
     if (
         m.our_games === null ||
         m.their_games === null ||
@@ -144,6 +152,7 @@ export function matchHasContent(m: MatchupForm): boolean {
         [...m.partners, ...m.opponents].some((name) => name.trim() !== '') ||
         m.our_games !== null ||
         m.their_games !== null ||
+        (m.score_unknown && m.won !== null) ||
         m.play_styles.length > 0 ||
         m.notes.trim() !== '' ||
         m.game_scores.some(([a, b]) => a !== '' || b !== '')
@@ -163,6 +172,8 @@ function matchupFromModel(m: Matchup): MatchupForm {
         play_styles: [...m.play_styles],
         our_games: m.our_games,
         their_games: m.their_games,
+        score_unknown: m.our_games === null,
+        won: m.won,
         game_scores: m.game_scores.map(([a, b]) => [String(a), String(b)]),
         notes: m.notes ?? '',
         expanded: false,
@@ -235,9 +246,10 @@ function matchupPayload(m: MatchupForm) {
         teammates: emptyToNull(teammatesText(m)),
         opponent_name: opponentText(m),
         play_styles: m.play_styles,
-        our_games: m.our_games,
-        their_games: m.their_games,
-        game_scores: gameScoresPayload(m.game_scores),
+        our_games: m.score_unknown ? null : m.our_games,
+        their_games: m.score_unknown ? null : m.their_games,
+        won: m.score_unknown ? m.won : null,
+        game_scores: m.score_unknown ? [] : gameScoresPayload(m.game_scores),
         notes: emptyToNull(m.notes),
     };
 }

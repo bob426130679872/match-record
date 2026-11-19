@@ -10,7 +10,7 @@ import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
 import PlayStyleTags from './PlayStyleTags.vue';
-import ScoreInput from './ScoreInput.vue';
+import ResultInput from './ResultInput.vue';
 import type { MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useTournamentOwner } from './useTournamentOwner';
@@ -108,10 +108,7 @@ const hasError = useExpandOnError(
 
             <div class="grid gap-1">
                 <span class="text-xs text-muted-foreground">大比分</span>
-                <ScoreInput
-                    v-model:ours="rubber.our_games"
-                    v-model:theirs="rubber.their_games"
-                />
+                <ResultInput v-model="rubber" />
             </div>
 
             <div class="ml-auto flex items-end gap-1">
@@ -222,7 +219,9 @@ const hasError = useExpandOnError(
 
         <InputError
             class="mt-2"
-            :message="error('our_games') ?? error('their_games')"
+            :message="
+                error('our_games') ?? error('their_games') ?? error('won')
+            "
         />
         <InputError
             v-if="!showDetails && detailError"
@@ -253,7 +252,7 @@ const hasError = useExpandOnError(
                 />
             </div>
 
-            <div class="grid gap-2">
+            <div v-if="!rubber.score_unknown" class="grid gap-2">
                 <Label>逐局小分（選填）</Label>
                 <GameScoresInput
                     v-model="rubber.game_scores"

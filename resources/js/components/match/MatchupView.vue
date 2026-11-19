@@ -61,7 +61,12 @@ const hasDetails = computed(
                     <span class="font-medium">{{ matchup.opponent_name }}</span>
                 </span>
             </div>
-            <span class="shrink-0 text-lg font-semibold tabular-nums"
+            <span
+                v-if="matchup.our_games === null"
+                class="shrink-0 text-xs text-muted-foreground"
+                >比分不詳</span
+            >
+            <span v-else class="shrink-0 text-lg font-semibold tabular-nums"
                 >{{ matchup.our_games }} : {{ matchup.their_games }}</span
             >
             <ChevronDown

@@ -38,7 +38,7 @@ class PlayerStats
         $row = self::filteredMatchups($user, $filter)
             ->where('matchups.format', $format->value)
             ->selectRaw('count(*) as total')
-            ->selectRaw('coalesce(sum(matchups.our_games > matchups.their_games), 0) as wins')
+            ->selectRaw('coalesce(sum(matchups.won), 0) as wins')
             ->selectRaw('coalesce(sum(matchups.our_games), 0) as games_won')
             ->selectRaw('coalesce(sum(matchups.their_games), 0) as games_lost')
             ->first();
@@ -99,7 +99,7 @@ class PlayerStats
     {
         return self::ownerMatchups($user)
             ->where('matchups.format', MatchFormat::Singles->value)
-            ->selectRaw('opponent_name as name, count(*) as matches, sum(our_games > their_games) as wins')
+            ->selectRaw('opponent_name as name, count(*) as matches, sum(won) as wins')
             ->groupBy('opponent_name')
             ->havingRaw('count(*) >= 2')
             ->orderByDesc('matches')
@@ -137,16 +137,16 @@ class PlayerStats
      */
     public static function withRecord(Builder $query): Builder
     {
-        $count = fn (MatchFormat $format, string $operator) => fn (Builder $q) => $q
+        $count = fn (MatchFormat $format, bool $won) => fn (Builder $q) => $q
             ->where('involves_owner', true)
             ->where('format', $format->value)
-            ->whereColumn('our_games', $operator, 'their_games');
+            ->where('won', $won);
 
         return $query->withCount([
-            'allMatchups as wins_count' => $count(MatchFormat::Singles, '>'),
-            'allMatchups as losses_count' => $count(MatchFormat::Singles, '<'),
-            'allMatchups as doubles_wins_count' => $count(MatchFormat::Doubles, '>'),
-            'allMatchups as doubles_losses_count' => $count(MatchFormat::Doubles, '<'),
+            'allMatchups as wins_count' => $count(MatchFormat::Singles, true),
+            'allMatchups as losses_count' => $count(MatchFormat::Singles, false),
+            'allMatchups as doubles_wins_count' => $count(MatchFormat::Doubles, true),
+            'allMatchups as doubles_losses_count' => $count(MatchFormat::Doubles, false),
         ]);
     }
 }

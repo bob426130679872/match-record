@@ -70,8 +70,10 @@ class TournamentRequest extends FormRequest
             "$prefix.play_styles" => ['present', 'array'],
             // 不用 distinct：在多層萬用字元下它會跨所有場次比對，重複的標籤改在儲存時去掉
             "$prefix.play_styles.*" => [Rule::enum(PlayStyle::class)],
-            "$prefix.our_games" => ['required', 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
-            "$prefix.their_games" => ['required', 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
+            // 比分不詳時兩格都留空，改填 won
+            "$prefix.our_games" => ['nullable', "required_with:$prefix.their_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
+            "$prefix.their_games" => ['nullable', "required_with:$prefix.our_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
+            "$prefix.won" => ['nullable', "required_without:$prefix.our_games", 'boolean'],
             "$prefix.game_scores" => ['present', 'array', 'max:'.(MatchScore::MAX_GAMES_TO_WIN * 2 - 1)],
             "$prefix.game_scores.*" => ['array', 'size:2'],
             "$prefix.game_scores.*.*" => ['required', 'integer', 'between:0,99'],
@@ -120,6 +122,14 @@ class TournamentRequest extends FormRequest
         $games = $match['game_scores'];
         $games = array_map(fn (array $game) => [(int) $game[0], (int) $game[1]], $games);
 
+        if (($match['our_games'] ?? null) === null) {
+            if ($games !== []) {
+                $validator->errors()->add("$key.our_games", '有逐局小分時請一併填寫大比分。');
+            }
+
+            return;
+        }
+
         $error = MatchScore::error((int) $match['our_games'], (int) $match['their_games'], $games);
         if ($error !== null) {
             $validator->errors()->add("$key.our_games", $error);
@@ -165,6 +175,7 @@ class TournamentRequest extends FormRequest
             'matchups.*.opponent_name' => '對手姓名',
             'matchups.*.our_games' => '我方局數',
             'matchups.*.their_games' => '對方局數',
+            'matchups.*.won' => '勝負',
             'matchups.*.teammates' => '雙打搭檔',
             'matchups.*.stage' => '賽程階段',
             'matchups.*.notes' => '戰術筆記',
@@ -178,6 +189,7 @@ class TournamentRequest extends FormRequest
             'team_ties.*.rubbers.*.teammates' => '我方出賽選手',
             'team_ties.*.rubbers.*.our_games' => '我方局數',
             'team_ties.*.rubbers.*.their_games' => '對方局數',
+            'team_ties.*.rubbers.*.won' => '勝負',
             'team_ties.*.rubbers.*.notes' => '該點筆記',
         ];
     }

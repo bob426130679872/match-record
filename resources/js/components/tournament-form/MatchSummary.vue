@@ -54,7 +54,12 @@ const hasScore = computed(
                 <span class="text-muted-foreground">vs</span>
                 {{ theirs }}
             </span>
-            <span class="shrink-0 font-semibold tabular-nums">{{
+            <span
+                v-if="match.score_unknown"
+                class="shrink-0 text-xs text-muted-foreground"
+                >比分不詳</span
+            >
+            <span v-else class="shrink-0 font-semibold tabular-nums">{{
                 hasScore ? `${match.our_games} : ${match.their_games}` : '— : —'
             }}</span>
             <ChevronDown class="size-4 shrink-0 text-muted-foreground" />

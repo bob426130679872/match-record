@@ -13,8 +13,9 @@ export type Matchup = {
     opponent_name: string;
     play_styles: string[];
     play_style_labels: string[];
-    our_games: number;
-    their_games: number;
+    /** 比分不詳時兩個都是 null，只看 won */
+    our_games: number | null;
+    their_games: number | null;
     game_scores: [number, number][];
     notes: string | null;
     won: boolean;
