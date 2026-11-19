@@ -40,6 +40,9 @@ defineProps<{
                 }}</span>
                 <span>{{ tournament.category_label }}</span>
                 <span v-if="tournament.venue">{{ tournament.venue }}</span>
+                <span v-if="tournament.team_name"
+                    >隊名：{{ tournament.team_name }}</span
+                >
                 <span v-if="showAuthor && tournament.user"
                     >@{{ tournament.user.username }}</span
                 >

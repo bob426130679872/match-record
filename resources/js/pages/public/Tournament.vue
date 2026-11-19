@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { CalendarDays, ChevronLeft, Lock, MapPin, Pencil } from '@lucide/vue';
+import {
+    CalendarDays,
+    ChevronLeft,
+    Lock,
+    MapPin,
+    Pencil,
+    Users,
+} from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MatchupView from '@/components/match/MatchupView.vue';
 import RecordSplit from '@/components/match/RecordSplit.vue';
@@ -86,6 +93,13 @@ const viewing = ref<Photo | null>(null);
                     v-if="tournament.venue"
                     class="inline-flex items-center gap-1"
                     ><MapPin class="size-4" />{{ tournament.venue }}</span
+                >
+                <span
+                    v-if="tournament.team_name"
+                    class="inline-flex items-center gap-1"
+                    ><Users class="size-4" />隊名：{{
+                        tournament.team_name
+                    }}</span
                 >
             </div>
         </div>

@@ -151,6 +151,20 @@ function setAllExpanded(expanded: boolean) {
                 <InputError :message="form.errors.category" />
             </div>
 
+            <div
+                v-if="form.category === 'team' || form.team_ties.length"
+                class="grid gap-2"
+            >
+                <Label for="team_name">隊名（選填）</Label>
+                <Input
+                    id="team_name"
+                    v-model="form.team_name"
+                    maxlength="100"
+                    placeholder="例如：不悅的黃悅"
+                />
+                <InputError :message="form.errors.team_name" />
+            </div>
+
             <label class="flex items-start gap-3 rounded-lg border p-3">
                 <input
                     v-model="form.is_public"

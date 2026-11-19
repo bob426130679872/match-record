@@ -41,6 +41,7 @@ class SaveTournament
                 'venue' => $data['venue'] ?? null,
                 'category' => $data['category'],
                 'result_label' => $data['result_label'] ?? null,
+                'team_name' => $data['team_name'] ?? null,
                 'summary' => $data['summary'] ?? null,
                 'is_public' => (bool) $data['is_public'],
             ]);

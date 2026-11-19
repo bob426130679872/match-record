@@ -214,3 +214,20 @@ test('an unknown score needs a result and cannot have game scores', function (ar
     'half a score' => [['our_games' => 3, 'their_games' => null, 'won' => true, 'game_scores' => []], 'matchups.0.their_games'],
     'game scores without score' => [['our_games' => null, 'their_games' => null, 'won' => true], 'matchups.0.our_games'],
 ]);
+
+test('a team name can be saved and cleared', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('tournaments.store'), TournamentPayload::make(['category' => 'team', 'team_name' => '  不悅的黃悅  ']))
+        ->assertSessionHasNoErrors();
+
+    $tournament = Tournament::sole();
+    expect($tournament->team_name)->toBe('不悅的黃悅');
+
+    $this->actingAs($user)
+        ->put(route('tournaments.update', $tournament), TournamentPayload::make(['team_name' => null, 'lock_version' => $tournament->lock_version]))
+        ->assertSessionHasNoErrors();
+
+    expect($tournament->fresh()->team_name)->toBeNull();
+});

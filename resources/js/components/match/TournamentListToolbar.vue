@@ -36,7 +36,7 @@ const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
             <Input
                 v-model="state.keyword"
                 type="search"
-                placeholder="搜尋名稱、地點、成績"
+                placeholder="搜尋名稱、隊名、地點、成績"
                 aria-label="搜尋賽事"
                 class="h-9 pl-8"
             />

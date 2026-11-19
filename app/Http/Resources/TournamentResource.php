@@ -40,6 +40,7 @@ class TournamentResource extends JsonResource
             'category' => $this->category->value,
             'category_label' => $this->category->label(),
             'result_label' => $this->result_label,
+            'team_name' => $this->team_name,
             'is_public' => $this->is_public,
             'cover_thumb_url' => $cover?->thumbUrl(),
             'cover_url' => $cover?->url(),

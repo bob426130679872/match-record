@@ -49,6 +49,7 @@ export type TournamentFormData = {
     venue: string;
     category: string;
     result_label: string;
+    team_name: string;
     summary: string;
     is_public: boolean;
     /** 編輯時載入當下的版本；共編時用來偵測別人先存過檔 */
@@ -203,6 +204,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             venue: '',
             category: 'singles',
             result_label: '',
+            team_name: '',
             summary: '',
             is_public: true,
             lock_version: null,
@@ -218,6 +220,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
         venue: t.venue ?? '',
         category: t.category,
         result_label: t.result_label ?? '',
+        team_name: t.team_name ?? '',
         summary: t.summary ?? '',
         is_public: t.is_public,
         lock_version: t.lock_version,
@@ -262,6 +265,7 @@ export function toPayload(data: TournamentFormData) {
         venue: emptyToNull(data.venue),
         category: data.category,
         result_label: emptyToNull(data.result_label),
+        team_name: emptyToNull(data.team_name),
         summary: emptyToNull(data.summary),
         is_public: data.is_public,
         lock_version: data.lock_version,

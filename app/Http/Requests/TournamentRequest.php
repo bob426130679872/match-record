@@ -34,6 +34,7 @@ class TournamentRequest extends FormRequest
             'venue' => ['nullable', 'string', 'max:120'],
             'category' => ['required', Rule::enum(TournamentCategory::class)],
             'result_label' => ['nullable', 'string', 'max:50'],
+            'team_name' => ['nullable', 'string', 'max:100'],
             'summary' => ['nullable', 'string', 'max:20000'],
             'is_public' => ['required', 'boolean'],
             // 編輯時表單載入當下的版本，用來偵測共編衝突
@@ -172,6 +173,7 @@ class TournamentRequest extends FormRequest
     public function attributes(): array
     {
         return [
+            'team_name' => '隊名',
             'matchups.*.opponent_name' => '對手姓名',
             'matchups.*.our_games' => '我方局數',
             'matchups.*.their_games' => '對方局數',

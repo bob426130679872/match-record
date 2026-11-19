@@ -106,7 +106,7 @@ export function applyListState(
                 return false;
             }
             if (keyword) {
-                const haystack = [t.title, t.venue, t.result_label]
+                const haystack = [t.title, t.venue, t.result_label, t.team_name]
                     .filter(Boolean)
                     .join(' ')
                     .toLowerCase();
