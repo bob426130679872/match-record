@@ -1,10 +1,21 @@
 <script setup lang="ts">
-import { Head, Link, usePage } from '@inertiajs/vue3';
+import { Head, Link, useRemember, usePage } from '@inertiajs/vue3';
 import { ExternalLink, Plus } from '@lucide/vue';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
+import type { Ref } from 'vue';
 import StatTile from '@/components/match/StatTile.vue';
 import TournamentCard from '@/components/match/TournamentCard.vue';
+import TournamentListToolbar from '@/components/match/TournamentListToolbar.vue';
+import TournamentRow from '@/components/match/TournamentRow.vue';
 import { Button } from '@/components/ui/button';
+import {
+    applyListState,
+    categoryOptions,
+    DEFAULT_LIST_STATE,
+    type TournamentListState,
+    type TournamentView,
+    yearOptions,
+} from '@/lib/tournamentList';
 import { dashboard } from '@/routes';
 import { show as playerShow } from '@/routes/players';
 import { create, edit } from '@/routes/tournaments';
@@ -26,6 +37,35 @@ const user = computed(() => usePage().props.auth.user);
 const privateCount = computed(
     () => props.tournaments.filter((t) => !t.is_public).length,
 );
+
+// 從編輯頁按上一頁回來時保留篩選條件
+const listState = useRemember(
+    ref<TournamentListState>({ ...DEFAULT_LIST_STATE }),
+    'dashboard-list',
+) as Ref<TournamentListState>;
+const visible = computed(() =>
+    applyListState(props.tournaments, listState.value),
+);
+const years = computed(() => yearOptions(props.tournaments));
+const categories = computed(() => categoryOptions(props.tournaments));
+
+// 卡片／列表是個人偏好，記在這台瀏覽器
+const VIEW_KEY = 'dashboard-view';
+function readView(): TournamentView {
+    try {
+        return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+    } catch {
+        return 'grid';
+    }
+}
+const view = ref<TournamentView>(readView());
+watch(view, (value) => {
+    try {
+        localStorage.setItem(VIEW_KEY, value);
+    } catch {
+        // 無痕模式等情況存不了，不影響使用
+    }
+});
 </script>
 
 <template>
@@ -90,14 +130,48 @@ const privateCount = computed(
             </Button>
         </div>
 
-        <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <TournamentCard
-                v-for="tournament in tournaments"
-                :key="tournament.id"
-                :tournament="tournament"
-                :href="edit(tournament.id)"
-            />
-        </div>
+        <template v-else>
+            <div class="space-y-2">
+                <TournamentListToolbar
+                    v-model="listState"
+                    v-model:view="view"
+                    :years="years"
+                    :categories="categories"
+                />
+                <p
+                    v-if="visible.length !== tournaments.length"
+                    class="text-sm text-muted-foreground"
+                >
+                    符合條件 {{ visible.length }} 場
+                </p>
+            </div>
+
+            <p
+                v-if="!visible.length"
+                class="rounded-xl border border-dashed p-8 text-center text-muted-foreground"
+            >
+                沒有符合條件的賽事。
+            </p>
+            <div
+                v-else-if="view === 'list'"
+                class="divide-y overflow-hidden rounded-xl border bg-card"
+            >
+                <TournamentRow
+                    v-for="tournament in visible"
+                    :key="tournament.id"
+                    :tournament="tournament"
+                    :href="edit(tournament.id)"
+                />
+            </div>
+            <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <TournamentCard
+                    v-for="tournament in visible"
+                    :key="tournament.id"
+                    :tournament="tournament"
+                    :href="edit(tournament.id)"
+                />
+            </div>
+        </template>
 
         <section v-if="sharedTournaments.length" class="space-y-3">
             <div>
@@ -106,7 +180,19 @@ const privateCount = computed(
                     別人開給你編輯權限的賽事，不算進你的戰績。
                 </p>
             </div>
-            <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <div
+                v-if="view === 'list'"
+                class="divide-y overflow-hidden rounded-xl border bg-card"
+            >
+                <TournamentRow
+                    v-for="tournament in sharedTournaments"
+                    :key="tournament.id"
+                    :tournament="tournament"
+                    :href="edit(tournament.id)"
+                    show-author
+                />
+            </div>
+            <div v-else class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 <TournamentCard
                     v-for="tournament in sharedTournaments"
                     :key="tournament.id"
