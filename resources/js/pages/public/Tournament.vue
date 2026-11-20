@@ -33,7 +33,7 @@ const record = computed(() => {
     const mine = [
         ...props.tournament.matchups,
         ...props.tournament.team_ties.flatMap((tie) => tie.rubbers),
-    ].filter((m) => m.involves_owner);
+    ].filter((m) => m.involves_owner && m.won !== null);
     const count = (format: string) => {
         const matches = mine.filter((m) => m.format === format);
         const wins = matches.filter((m) => m.won).length;

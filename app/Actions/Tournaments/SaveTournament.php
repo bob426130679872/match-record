@@ -127,17 +127,17 @@ class SaveTournament
     }
 
     /**
-     * 有大比分就看局數，比分不詳時用表單勾的勝負。
+     * 有大比分就看局數，比分不詳時用表單勾的勝負；團體賽未記錄的點是 null。
      *
      * @param  array<string, mixed>  $match
      */
-    private static function matchWon(array $match): bool
+    private static function matchWon(array $match): ?bool
     {
         if (($match['our_games'] ?? null) !== null && ($match['their_games'] ?? null) !== null) {
             return (int) $match['our_games'] > (int) $match['their_games'];
         }
 
-        return (bool) $match['won'];
+        return ($match['won'] ?? null) === null ? null : (bool) $match['won'];
     }
 
     /**
@@ -155,7 +155,7 @@ class SaveTournament
             'format' => MatchFormat::from($match['format']),
             'stage' => $match['stage'] ?? null,
             'teammates' => $match['teammates'] ?? null,
-            'opponent_name' => trim($match['opponent_name']),
+            'opponent_name' => blank($match['opponent_name'] ?? null) ? null : trim($match['opponent_name']),
             'play_styles' => $styles === [] ? null : array_values(array_unique($styles)),
             'our_games' => $match['our_games'] ?? null,
             'their_games' => $match['their_games'] ?? null,

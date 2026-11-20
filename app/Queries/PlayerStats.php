@@ -117,7 +117,7 @@ class PlayerStats
     }
 
     /**
-     * 本人在公開賽事中出賽的單場。
+     * 本人在公開賽事中出賽的單場（不含團體賽未記錄的點）。
      */
     public static function ownerMatchups(User $user): QueryBuilder
     {
@@ -125,7 +125,8 @@ class PlayerStats
             ->join('tournaments', 'tournaments.id', '=', 'matchups.tournament_id')
             ->where('tournaments.user_id', $user->id)
             ->where('tournaments.is_public', true)
-            ->where('matchups.involves_owner', true);
+            ->where('matchups.involves_owner', true)
+            ->whereNotNull('matchups.won');
     }
 
     /**

@@ -337,7 +337,7 @@ function setRubberCount(count: number | null) {
                         </option>
                     </select>
                     <span class="text-muted-foreground"
-                        >減少點數會從最後一點刪起；按住左邊的把手可以拖曳調整順序</span
+                        >沒記到的點整點留白會顯示「未記錄」；減少點數會從最後一點刪起；按住左邊的把手可以拖曳調整順序</span
                     >
                 </div>
                 <InputError :message="error('rubbers')" />

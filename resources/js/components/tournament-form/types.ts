@@ -173,7 +173,8 @@ function matchupFromModel(m: Matchup): MatchupForm {
         play_styles: [...m.play_styles],
         our_games: m.our_games,
         their_games: m.their_games,
-        score_unknown: m.our_games === null,
+        // 未記錄的點（勝負也是 null）不算比分不詳
+        score_unknown: m.our_games === null && m.won !== null,
         won: m.won,
         game_scores: m.game_scores.map(([a, b]) => [String(a), String(b)]),
         notes: m.notes ?? '',
@@ -257,27 +258,19 @@ function matchupPayload(m: MatchupForm) {
     };
 }
 
-/** 調整點數時先建好、但還沒填任何東西的點次 */
-function isBlankRubber(m: MatchupForm): boolean {
+/** 團體賽沒記到的點：什麼都沒填，存檔後在賽事頁顯示「未記錄」 */
+export function isBlankRubber(m: MatchupForm): boolean {
     return (
         opponentText(m) === '' &&
         teammatesText(m) === '' &&
+        m.stage.trim() === '' &&
         m.our_games === null &&
         m.their_games === null &&
         m.won === null &&
+        m.play_styles.length === 0 &&
         m.game_scores.every(([a, b]) => a.trim() === '' && b.trim() === '') &&
         m.notes.trim() === ''
     );
-}
-
-/**
- * 送出前把空白的點次拿掉（直接改表單，錯誤訊息的索引才會和畫面上的點次對得上）。
- * 只記得部分點次時，不必為了沒填的點次卡住存檔。
- */
-export function pruneBlankRubbers(data: TournamentFormData): void {
-    for (const tie of data.team_ties) {
-        tie.rubbers = tie.rubbers.filter((r) => !isBlankRubber(r));
-    }
 }
 
 export function toPayload(data: TournamentFormData) {

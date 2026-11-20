@@ -8,7 +8,6 @@ import PhotoManager from '@/components/tournament-form/PhotoManager.vue';
 import TournamentForm from '@/components/tournament-form/TournamentForm.vue';
 import {
     formFromTournament,
-    pruneBlankRubbers,
     toPayload,
 } from '@/components/tournament-form/types';
 import { Button } from '@/components/ui/button';
@@ -44,7 +43,6 @@ const ownerForForm = computed(() => ({
 const form = useForm(formFromTournament(props.tournament));
 
 function submit() {
-    pruneBlankRubbers(form);
     form.transform(toPayload).put(update.url(props.tournament.id), {
         preserveScroll: true,
         // 存檔後用伺服器整理過的資料重建表單（排序、自動加總的點數）

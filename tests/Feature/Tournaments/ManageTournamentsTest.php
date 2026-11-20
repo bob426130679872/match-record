@@ -231,3 +231,60 @@ test('a team name can be saved and cleared', function () {
 
     expect($tournament->fresh()->team_name)->toBeNull();
 });
+
+test('a blank rubber is kept as unrecorded and left out of every record', function () {
+    $user = User::factory()->create(['username' => 'bob']);
+    $blank = TournamentPayload::rubber(2, [
+        'opponent_name' => null, 'teammates' => null, 'stage' => null, 'play_styles' => [],
+        'our_games' => null, 'their_games' => null, 'won' => null, 'game_scores' => [], 'notes' => null,
+    ]);
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'category' => 'team',
+        'is_public' => true,
+        'matchups' => [],
+        'team_ties' => [[
+            'opponent_team' => '郵局',
+            'stage' => '決賽',
+            'points_manual' => false,
+            'our_points' => null,
+            'their_points' => null,
+            'notes' => null,
+            'rubbers' => [TournamentPayload::rubber(1), $blank, ['rubber_no' => 3] + $blank],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $tie = TeamTie::sole();
+    $unrecorded = Matchup::whereNull('won')->get();
+
+    expect($tie->rubbers()->count())->toBe(3)
+        ->and([$tie->our_points, $tie->their_points])->toBe([1, 0])
+        ->and($unrecorded)->toHaveCount(2)
+        ->and($unrecorded->pluck('opponent_name')->filter()->all())->toBe([]);
+
+    $this->get('/@bob')->assertInertia(fn ($page) => $page
+        ->where('stats.singles.matches', 1)
+        ->where('stats.singles.wins', 1)
+        ->etc());
+});
+
+test('a partly filled rubber still needs an opponent and a result', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'category' => 'team',
+        'matchups' => [],
+        'team_ties' => [[
+            'opponent_team' => '郵局',
+            'stage' => null,
+            'points_manual' => true,
+            'our_points' => 3,
+            'their_points' => 1,
+            'notes' => null,
+            'rubbers' => [TournamentPayload::rubber(1, [
+                'opponent_name' => null, 'our_games' => null, 'their_games' => null, 'won' => null,
+                'game_scores' => [], 'notes' => '只記得對方很高',
+            ])],
+        ]],
+    ]))->assertSessionHasErrors(['team_ties.0.rubbers.0.opponent_name', 'team_ties.0.rubbers.0.won']);
+});

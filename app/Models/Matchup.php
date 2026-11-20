@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * 一場對戰：個人賽的一場，或團體賽的一點（team_tie_id 有值）。
  * 勝敗存在 won；有局數時由局數決定（大比分不允許平手），比分不詳時只記勝敗。
+ * 團體賽沒記到的點次 opponent_name 與 won 都是 null（未記錄），不列入任何統計。
  *
  * @property int $id
  * @property int $tournament_id
@@ -20,11 +21,11 @@ use Illuminate\Support\Carbon;
  * @property string|null $stage
  * @property bool $involves_owner
  * @property string|null $teammates
- * @property string $opponent_name
+ * @property string|null $opponent_name 未記錄的點次是 null
  * @property list<string>|null $play_styles
  * @property int|null $our_games 比分不詳時是 null
  * @property int|null $their_games
- * @property bool $won
+ * @property bool|null $won 未記錄的點次是 null
  * @property list<array{0: int, 1: int}>|null $game_scores
  * @property string|null $notes
  * @property int $sort_order

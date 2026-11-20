@@ -205,6 +205,7 @@ resources/js/
 
 - 大比分不能平手（如 2 : 2），局數合理範圍 0～4（支援三戰兩勝、五戰三勝、七戰四勝）。
 - **比分不詳**（2026-11-19 新增）：補登舊比賽常常只記得勝負，可以勾「比分不詳」只選勝／敗，不填局數與逐局小分。勝率照算，局數統計跳過這些場次。
+- **未記錄的點**（2026-11-20 新增）：團體賽只記得部分點次時，沒記到的點整點留白（選手、比分、勝負、備註都不填）也能存檔，賽事頁顯示「第 N 點：未記錄」。只填一部分的點仍要補齊對手與勝負。未記錄的點不列入任何勝率、戰績與自動加總。
 - 有填逐局小分時，局數必須和大比分一致，且每局符合桌球規則：先到 11 分且領先 2 分（10 平後須領先 2 分）。
 - 團體總點數：有填各點時，預設由各點自動加總；使用者也可手動覆寫（只記錄部分點次時需要）。
 
@@ -237,9 +238,9 @@ erDiagram
 | `photos` | `tournament_id`、`display_path`、`thumb_path`、`width`、`height`、`caption`、`sort_order`；檔案放在 `tournaments/{id}/`，刪賽事時整個資料夾刪掉 |
 | `tournament_documents` | `tournament_id`、`uploaded_by`、`name`（原始檔名）、`path`、`mime_type`、`size`、`is_public`、`sort_order`；檔案放在 local disk（不對外）的 `documents/tournaments/{id}/`，刪賽事時整個資料夾刪掉 |
 | `team_ties` | `tournament_id`、`opponent_team`、`stage`、`our_points`、`their_points`、`points_manual`（是否手動覆寫）、`notes`、`sort_order` |
-| `matchups` | `tournament_id`、`team_tie_id`（nullable，有值代表團體賽的一點）、`rubber_no`（第幾點）、`format`（singles／doubles）、`stage`、`involves_owner`（本人是否出賽，統計用）、`teammates`（本人出賽的雙打填搭檔；本人沒出賽時填實際出賽的隊友）、`opponent_name`、`play_styles`（JSON 陣列）、`our_games`、`their_games`（比分不詳時為 null）、`won`、`game_scores`（JSON，如 `[[11,8],[9,11]]`）、`notes`、`sort_order` |
+| `matchups` | `tournament_id`、`team_tie_id`（nullable，有值代表團體賽的一點）、`rubber_no`（第幾點）、`format`（singles／doubles）、`stage`、`involves_owner`（本人是否出賽，統計用）、`teammates`（本人出賽的雙打填搭檔；本人沒出賽時填實際出賽的隊友）、`opponent_name`（團體賽未記錄的點為 null）、`play_styles`（JSON 陣列）、`our_games`、`their_games`（比分不詳時為 null）、`won`、`game_scores`（JSON，如 `[[11,8],[9,11]]`）、`notes`、`sort_order` |
 
-- 勝敗存在 `won`：有大比分時存檔一律由 `our_games > their_games` 算出（忽略表單送來的值），比分不詳時才用使用者選的勝負。
+- 勝敗存在 `won`：有大比分時存檔一律由 `our_games > their_games` 算出（忽略表單送來的值），比分不詳時才用使用者選的勝負；團體賽未記錄的點 `won` 為 null，統計查詢一律排除。
 - `matches.opponent_name` 建索引，給交手紀錄與關鍵字搜尋使用。
 - 刪除賽事時一併刪除對戰、團體對決與照片檔案；刪除帳號時一併刪除所有賽事、照片與頭像。
 - 編輯賽事時，對戰與團體對決整批重建（照片不動）；表單送來的順序就是顯示順序。

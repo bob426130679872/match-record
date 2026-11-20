@@ -14,6 +14,11 @@ const props = defineProps<{ matchup: Matchup; ownerName: string }>();
 
 const open = ref(false);
 
+/** 團體賽沒記到的點 */
+const unrecorded = computed(
+    () => props.matchup.won === null && props.matchup.opponent_name === null,
+);
+
 const hasDetails = computed(
     () =>
         props.matchup.play_style_labels.length > 0 ||
@@ -47,7 +52,10 @@ const hasDetails = computed(
                     class="text-sm text-muted-foreground"
                     >{{ matchup.stage }}</span
                 >
-                <span class="min-w-0 basis-full sm:basis-auto">
+                <span v-if="unrecorded" class="text-sm text-muted-foreground"
+                    >未記錄</span
+                >
+                <span v-else class="min-w-0 basis-full sm:basis-auto">
                     <span class="font-medium">
                         <template v-if="matchup.involves_owner">
                             {{ ownerName
@@ -61,8 +69,9 @@ const hasDetails = computed(
                     <span class="font-medium">{{ matchup.opponent_name }}</span>
                 </span>
             </div>
+            <span v-if="unrecorded" class="shrink-0" />
             <span
-                v-if="matchup.our_games === null"
+                v-else-if="matchup.our_games === null"
                 class="shrink-0 text-xs text-muted-foreground"
                 >比分不詳</span
             >

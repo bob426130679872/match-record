@@ -3,7 +3,6 @@ import { Head, useForm } from '@inertiajs/vue3';
 import TournamentForm from '@/components/tournament-form/TournamentForm.vue';
 import {
     formFromTournament,
-    pruneBlankRubbers,
     toPayload,
 } from '@/components/tournament-form/types';
 import { dashboard } from '@/routes';
@@ -24,7 +23,6 @@ defineOptions({
 const form = useForm(formFromTournament());
 
 function submit() {
-    pruneBlankRubbers(form);
     form.transform(toPayload).post(store.url(), { preserveScroll: true });
 }
 </script>

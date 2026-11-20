@@ -93,13 +93,14 @@ class PlayerController extends Controller
             ->where('opponent_name', $opponent)
             ->where('involves_owner', true)
             ->where('format', MatchFormat::Singles)
+            ->whereNotNull('won')
             ->whereHas('tournament', fn (Builder $q) => $q->where('user_id', $user->id)->where('is_public', true))
             ->with(['tournament', 'teamTie'])
             ->get()
             ->sortByDesc(fn (Matchup $m) => $m->tournament->starts_on->toDateString().'-'.$m->tournament_id)
             ->values();
 
-        $wins = $matches->filter(fn (Matchup $m) => $m->won)->count();
+        $wins = $matches->filter(fn (Matchup $m) => $m->won === true)->count();
 
         return [
             'opponent' => $opponent,

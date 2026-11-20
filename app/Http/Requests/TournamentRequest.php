@@ -67,14 +67,15 @@ class TournamentRequest extends FormRequest
             "$prefix.format" => ['required', Rule::enum(MatchFormat::class)],
             "$prefix.stage" => ['nullable', 'string', 'max:50'],
             "$prefix.teammates" => ['nullable', 'string', 'max:100'],
-            "$prefix.opponent_name" => ['required', 'string', 'max:100'],
+            // 團體賽的點可以整點留白（未記錄），沒留白時是否填齊在 checkRubber 檢查
+            "$prefix.opponent_name" => [$withOwnerToggle ? 'nullable' : 'required', 'string', 'max:100'],
             "$prefix.play_styles" => ['present', 'array'],
             // 不用 distinct：在多層萬用字元下它會跨所有場次比對，重複的標籤改在儲存時去掉
             "$prefix.play_styles.*" => [Rule::enum(PlayStyle::class)],
             // 比分不詳時兩格都留空，改填 won
             "$prefix.our_games" => ['nullable', "required_with:$prefix.their_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
             "$prefix.their_games" => ['nullable', "required_with:$prefix.our_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
-            "$prefix.won" => ['nullable', "required_without:$prefix.our_games", 'boolean'],
+            "$prefix.won" => $withOwnerToggle ? ['nullable', 'boolean'] : ['nullable', "required_without:$prefix.our_games", 'boolean'],
             "$prefix.game_scores" => ['present', 'array', 'max:'.(MatchScore::MAX_GAMES_TO_WIN * 2 - 1)],
             "$prefix.game_scores.*" => ['array', 'size:2'],
             "$prefix.game_scores.*.*" => ['required', 'integer', 'between:0,99'],
@@ -151,8 +152,18 @@ class TournamentRequest extends FormRequest
         }
 
         foreach ($rubbers as $r => $rubber) {
+            if (self::isUnrecordedRubber($rubber)) {
+                continue;
+            }
+
             $this->checkScore($validator, "$key.rubbers.$r", $rubber);
 
+            if (blank($rubber['opponent_name'] ?? null)) {
+                $validator->errors()->add("$key.rubbers.$r.opponent_name", '請填寫對方出賽選手，或整點留白當作未記錄。');
+            }
+            if (($rubber['our_games'] ?? null) === null && ($rubber['won'] ?? null) === null) {
+                $validator->errors()->add("$key.rubbers.$r.won", '請填寫比分或勝負，或整點留白當作未記錄。');
+            }
             if (! filter_var($rubber['involves_owner'], FILTER_VALIDATE_BOOLEAN) && blank($rubber['teammates'] ?? null)) {
                 $validator->errors()->add("$key.rubbers.$r.teammates", '不是你出賽時，請填寫我方出賽選手。');
             }
@@ -165,6 +176,24 @@ class TournamentRequest extends FormRequest
         } elseif ($rubbers === []) {
             $validator->errors()->add("$key.our_points", '請新增各點明細，或改成手動填寫總點數。');
         }
+    }
+
+    /**
+     * 團體賽沒記到的點：選手、比分、勝負、打法、逐局、備註全部留白。
+     *
+     * @param  array<string, mixed>  $rubber
+     */
+    public static function isUnrecordedRubber(array $rubber): bool
+    {
+        return blank($rubber['opponent_name'] ?? null)
+            && blank($rubber['teammates'] ?? null)
+            && blank($rubber['stage'] ?? null)
+            && ($rubber['our_games'] ?? null) === null
+            && ($rubber['their_games'] ?? null) === null
+            && ($rubber['won'] ?? null) === null
+            && ($rubber['play_styles'] ?? []) === []
+            && ($rubber['game_scores'] ?? []) === []
+            && blank($rubber['notes'] ?? null);
     }
 
     /**

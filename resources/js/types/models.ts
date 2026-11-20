@@ -10,7 +10,8 @@ export type Matchup = {
     stage: string | null;
     involves_owner: boolean;
     teammates: string | null;
-    opponent_name: string;
+    /** 團體賽未記錄的點是 null */
+    opponent_name: string | null;
     play_styles: string[];
     play_style_labels: string[];
     /** 比分不詳時兩個都是 null，只看 won */
@@ -18,7 +19,8 @@ export type Matchup = {
     their_games: number | null;
     game_scores: [number, number][];
     notes: string | null;
-    won: boolean;
+    /** 團體賽未記錄的點是 null */
+    won: boolean | null;
 };
 
 export type TeamTie = {

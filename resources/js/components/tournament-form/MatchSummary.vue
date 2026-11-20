@@ -4,13 +4,21 @@ import { computed } from 'vue';
 import WinLossBadge from '@/components/match/WinLossBadge.vue';
 import DragHandle from './DragHandle.vue';
 import { useTournamentOwner } from './useTournamentOwner';
-import { matchWon, opponentText, ourSideText, type MatchupForm } from './types';
+import {
+    isBlankRubber,
+    matchWon,
+    opponentText,
+    ourSideText,
+    type MatchupForm,
+} from './types';
 
 /** 收合時的一列：勝負、標題、類型、雙方選手、大比分；整列點了就展開 */
 const props = defineProps<{
     match: MatchupForm;
     label: string;
     hasError?: boolean;
+    /** 團體賽的點：整點留白會存成「未記錄」 */
+    rubber?: boolean;
 }>();
 
 const emit = defineEmits<{ expand: [] }>();
@@ -21,6 +29,7 @@ const ours = computed(
     () => ourSideText(props.match, ownerName.value) || '（未填）',
 );
 const theirs = computed(() => opponentText(props.match) || '（未填）');
+const unrecorded = computed(() => props.rubber && isBlankRubber(props.match));
 const hasScore = computed(
     () => props.match.our_games !== null && props.match.their_games !== null,
 );
@@ -55,7 +64,12 @@ const hasScore = computed(
                 {{ theirs }}
             </span>
             <span
-                v-if="match.score_unknown"
+                v-if="unrecorded"
+                class="shrink-0 text-xs text-muted-foreground"
+                >未記錄</span
+            >
+            <span
+                v-else-if="match.score_unknown"
                 class="shrink-0 text-xs text-muted-foreground"
                 >比分不詳</span
             >

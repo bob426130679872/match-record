@@ -72,6 +72,7 @@ const hasError = useExpandOnError(
     <MatchSummary
         v-if="!rubber.expanded"
         :match="rubber"
+        rubber
         :label="`第 ${rubber.rubber_no} 點`"
         :has-error="hasError"
         @expand="rubber.expanded = true"
