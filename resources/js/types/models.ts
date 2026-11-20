@@ -72,6 +72,8 @@ export type TournamentCard = {
     result_label: string | null;
     /** 團體賽的我方隊名 */
     team_name: string | null;
+    /** 參賽選手名單 */
+    roster: string[];
     is_public: boolean;
     cover_thumb_url: string | null;
     cover_url: string | null;

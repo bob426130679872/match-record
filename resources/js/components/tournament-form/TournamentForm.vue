@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import type { FormOptions } from '@/types';
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import MatchupFields from './MatchupFields.vue';
 import TeamTieFields from './TeamTieFields.vue';
 import {
@@ -15,6 +15,7 @@ import {
     STAGE_SUGGESTIONS,
     blankMatchup,
     blankTeamTie,
+    splitRoster,
     type TournamentFormData,
 } from './types';
 import { useSortableList } from './useSortableList';
@@ -35,6 +36,16 @@ const props = defineProps<
 const emit = defineEmits<{ submit: [] }>();
 
 provideTournamentOwner(() => props.owner);
+
+const rosterCount = computed(() => splitRoster(props.form.roster).length);
+// 個別名字的錯誤（roster.3）也顯示在名單底下
+const rosterError = computed(() => {
+    const errors = props.form.errors as Record<string, string | undefined>;
+    const key = Object.keys(errors).find(
+        (k) => k === 'roster' || k.startsWith('roster.'),
+    );
+    return key ? errors[key] : undefined;
+});
 
 const matchupList = ref<HTMLElement | null>(null);
 const teamTieList = ref<HTMLElement | null>(null);
@@ -163,6 +174,24 @@ function setAllExpanded(expanded: boolean) {
                     placeholder="例如：不悅的黃悅"
                 />
                 <InputError :message="form.errors.team_name" />
+            </div>
+
+            <div
+                v-if="form.category === 'team' || form.team_ties.length"
+                class="grid gap-2"
+            >
+                <Label for="roster">參賽選手名單（選填）</Label>
+                <textarea
+                    id="roster"
+                    v-model="form.roster"
+                    rows="3"
+                    placeholder="一行一位，或用逗號、頓號分隔，例如：黃悅、林宜慧、小武"
+                    class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                />
+                <p v-if="rosterCount" class="text-xs text-muted-foreground">
+                    共 {{ rosterCount }} 位
+                </p>
+                <InputError :message="rosterError" />
             </div>
 
             <label class="flex items-start gap-3 rounded-lg border p-3">

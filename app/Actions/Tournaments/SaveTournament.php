@@ -42,6 +42,7 @@ class SaveTournament
                 'category' => $data['category'],
                 'result_label' => $data['result_label'] ?? null,
                 'team_name' => $data['team_name'] ?? null,
+                'roster' => self::roster($data['roster'] ?? null),
                 'summary' => $data['summary'] ?? null,
                 'is_public' => (bool) $data['is_public'],
             ]);
@@ -163,5 +164,21 @@ class SaveTournament
             'game_scores' => $games === [] ? null : array_map(fn (array $g) => [(int) $g[0], (int) $g[1]], $games),
             'notes' => $match['notes'] ?? null,
         ];
+    }
+
+    /**
+     * 名單去掉空白與重複的名字，沒有人就存 null。
+     *
+     * @param  list<string|null>|null  $names
+     * @return list<string>|null
+     */
+    private static function roster(?array $names): ?array
+    {
+        $names = array_values(array_unique(array_filter(
+            array_map(fn (?string $name) => trim((string) $name), $names ?? []),
+            fn (string $name) => $name !== '',
+        )));
+
+        return $names === [] ? null : $names;
     }
 }

@@ -119,7 +119,13 @@ export function applyListState(
                 return false;
             }
             if (keyword) {
-                const haystack = [t.title, t.venue, t.result_label, t.team_name]
+                const haystack = [
+                    t.title,
+                    t.venue,
+                    t.result_label,
+                    t.team_name,
+                    ...t.roster,
+                ]
                     .filter(Boolean)
                     .join(' ')
                     .toLowerCase();

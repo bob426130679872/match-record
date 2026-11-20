@@ -24,6 +24,7 @@ use Illuminate\Support\Facades\Storage;
  * @property TournamentCategory $category
  * @property string|null $result_label
  * @property string|null $team_name 團體賽的我方隊名
+ * @property list<string>|null $roster 參賽選手名單
  * @property string|null $summary
  * @property bool $is_public
  * @property int $lock_version 每次存檔 +1，防止共編時互相覆蓋
@@ -37,7 +38,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read int|null $doubles_wins_count
  * @property-read int|null $doubles_losses_count
  */
-#[Fillable(['title', 'starts_on', 'ends_on', 'venue', 'category', 'result_label', 'team_name', 'summary', 'is_public', 'cover_photo_id'])]
+#[Fillable(['title', 'starts_on', 'ends_on', 'venue', 'category', 'result_label', 'team_name', 'roster', 'summary', 'is_public', 'cover_photo_id'])]
 class Tournament extends Model
 {
     /** @use HasFactory<TournamentFactory> */
@@ -69,6 +70,7 @@ class Tournament extends Model
             'ends_on' => 'date',
             'category' => TournamentCategory::class,
             'is_public' => 'boolean',
+            'roster' => 'array',
         ];
     }
 

@@ -50,6 +50,8 @@ export type TournamentFormData = {
     category: string;
     result_label: string;
     team_name: string;
+    /** 參賽選手名單，一行一位（也接受逗號、頓號分隔） */
+    roster: string;
     summary: string;
     is_public: boolean;
     /** 編輯時載入當下的版本；共編時用來偵測別人先存過檔 */
@@ -206,6 +208,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             category: 'singles',
             result_label: '',
             team_name: '',
+            roster: '',
             summary: '',
             is_public: true,
             lock_version: null,
@@ -222,12 +225,22 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
         category: t.category,
         result_label: t.result_label ?? '',
         team_name: t.team_name ?? '',
+        roster: t.roster.join('\n'),
         summary: t.summary ?? '',
         is_public: t.is_public,
         lock_version: t.lock_version,
         matchups: t.matchups.map(matchupFromModel),
         team_ties: t.team_ties.map(teamTieFromModel),
     };
+}
+
+/** 名單文字拆成名字陣列：換行、逗號、頓號、斜線都算分隔，去掉空白與重複 */
+export function splitRoster(text: string): string[] {
+    const names = text
+        .split(/[\n,，、/]+/)
+        .map((name) => name.trim())
+        .filter((name) => name !== '');
+    return [...new Set(names)];
 }
 
 function emptyToNull(value: string): string | null {
@@ -282,6 +295,7 @@ export function toPayload(data: TournamentFormData) {
         category: data.category,
         result_label: emptyToNull(data.result_label),
         team_name: emptyToNull(data.team_name),
+        roster: splitRoster(data.roster),
         summary: emptyToNull(data.summary),
         is_public: data.is_public,
         lock_version: data.lock_version,

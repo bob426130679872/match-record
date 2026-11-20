@@ -22,6 +22,8 @@ class TournamentRequest extends FormRequest
 
     public const int MAX_RUBBERS = 9;
 
+    public const int MAX_ROSTER = 40;
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -35,6 +37,8 @@ class TournamentRequest extends FormRequest
             'category' => ['required', Rule::enum(TournamentCategory::class)],
             'result_label' => ['nullable', 'string', 'max:50'],
             'team_name' => ['nullable', 'string', 'max:100'],
+            'roster' => ['nullable', 'array', 'max:'.self::MAX_ROSTER],
+            'roster.*' => ['nullable', 'string', 'max:50'],
             'summary' => ['nullable', 'string', 'max:20000'],
             'is_public' => ['required', 'boolean'],
             // 編輯時表單載入當下的版本，用來偵測共編衝突
@@ -172,6 +176,8 @@ class TournamentRequest extends FormRequest
     {
         return [
             'team_name' => '隊名',
+            'roster' => '參賽選手名單',
+            'roster.*' => '選手姓名',
             'matchups.*.opponent_name' => '對手姓名',
             'matchups.*.our_games' => '我方局數',
             'matchups.*.their_games' => '對方局數',

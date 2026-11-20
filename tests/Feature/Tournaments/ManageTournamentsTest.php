@@ -303,3 +303,27 @@ test('a rubber can be saved with only some details and is counted only with a re
         ->where('frequentOpponents', [])
         ->etc());
 });
+
+test('a roster is saved without blanks or duplicates and can be cleared', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->post(route('tournaments.store'), TournamentPayload::make([
+            'category' => 'team',
+            'roster' => ['黃悅', ' 林宜慧 ', '', '黃悅', '小武'],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    $tournament = Tournament::sole();
+    expect($tournament->roster)->toBe(['黃悅', '林宜慧', '小武']);
+
+    $this->get(route('tournaments.edit', $tournament))
+        ->assertInertia(fn ($page) => $page->where('tournament.roster', ['黃悅', '林宜慧', '小武'])->etc());
+
+    $this->put(route('tournaments.update', $tournament), TournamentPayload::make([
+        'roster' => [],
+        'lock_version' => $tournament->lock_version,
+    ]))->assertSessionHasNoErrors();
+
+    expect($tournament->fresh()->roster)->toBeNull();
+});

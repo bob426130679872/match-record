@@ -104,6 +104,12 @@ const viewing = ref<Photo | null>(null);
                     }}</span
                 >
             </div>
+            <p
+                v-if="tournament.roster.length"
+                class="mt-1 text-sm text-muted-foreground"
+            >
+                參賽選手：{{ tournament.roster.join('、') }}
+            </p>
         </div>
         <div class="flex items-center gap-3">
             <RecordSplit
