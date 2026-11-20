@@ -12,6 +12,7 @@ use App\Models\Tournament;
 use App\Models\User;
 use App\Queries\PlayerStats;
 use App\Queries\StatsFilter;
+use App\Queries\TagMatch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,6 +31,7 @@ class PlayerController extends Controller
             'category' => TournamentCategory::tryFrom($request->string('category')->toString())?->value,
             'q' => $request->string('q')->trim()->limit(50, '')->toString() ?: null,
             'opponent' => $request->string('opponent')->trim()->limit(100, '')->toString() ?: null,
+            'tags' => TagMatch::fromInput($request->input('tags')),
         ];
 
         $tournaments = PlayerStats::withRecord($user->tournaments()->public()->getQuery())
@@ -40,6 +42,7 @@ class PlayerController extends Controller
                 ->where('title', 'like', '%'.$this->escapeLike($keyword).'%')
                 ->orWhereHas('allMatchups', fn (Builder $q) => $q->where('opponent_name', 'like', '%'.$this->escapeLike($keyword).'%'))
                 ->orWhereHas('teamTies', fn (Builder $q) => $q->where('opponent_team', 'like', '%'.$this->escapeLike($keyword).'%'))))
+            ->when($filters['tags'], fn (Builder $q, array $tags) => $q->whereIn('tournaments.id', TagMatch::tournamentIds($user->id, $tags)))
             ->when($filters['opponent'], fn (Builder $q, string $opponent) => $q->whereHas(
                 'allMatchups',
                 fn (Builder $q) => $q->where('opponent_name', $opponent)->where('involves_owner', true),
@@ -64,6 +67,7 @@ class PlayerController extends Controller
             'statsOptions' => fn () => [
                 'play_styles' => PlayStyle::options(),
                 'stages' => PlayerStats::stages($user),
+                'tags' => PlayerStats::publicTags($user),
             ],
             'frequentOpponents' => PlayerStats::frequentOpponents($user),
             'tournaments' => [

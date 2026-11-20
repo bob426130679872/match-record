@@ -11,9 +11,10 @@ import {
     type TournamentView,
 } from '@/lib/tournamentList';
 import type { Option } from '@/types';
+import TagFilter from './TagFilter.vue';
 
 /** 我的賽事：搜尋、年份、類型、公開狀態、排序與卡片／列表切換 */
-defineProps<{ years: string[]; categories: Option[] }>();
+defineProps<{ years: string[]; categories: Option[]; tags: string[] }>();
 
 const state = defineModel<TournamentListState>({ required: true });
 const view = defineModel<TournamentView>('view', { required: true });
@@ -127,5 +128,6 @@ const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
                 {{ option.label }}
             </button>
         </div>
+        <TagFilter v-model="state.tags" :options="tags" class="basis-full" />
     </div>
 </template>

@@ -9,6 +9,8 @@ export type TournamentListState = {
     /** 日期區間（YYYY-MM-DD），只要賽期有重疊就算 */
     from: string;
     to: string;
+    /** 參賽項目要同時有這些標籤 */
+    tags: string[];
     sort: TournamentSort;
 };
 
@@ -36,6 +38,7 @@ export const DEFAULT_LIST_STATE: TournamentListState = {
     visibility: '',
     from: '',
     to: '',
+    tags: [],
     sort: 'date_desc',
 };
 
@@ -46,7 +49,8 @@ export function isFiltered(state: TournamentListState): boolean {
         state.category !== '' ||
         state.visibility !== '' ||
         state.from !== '' ||
-        state.to !== ''
+        state.to !== '' ||
+        state.tags.length > 0
     );
 }
 
@@ -54,6 +58,13 @@ export function yearOptions(list: TournamentCard[]): string[] {
     return [...new Set(list.map((t) => t.starts_on.slice(0, 4)))].sort((a, b) =>
         b.localeCompare(a),
     );
+}
+
+/** 列表裡所有參賽項目用過的標籤 */
+export function tagOptions(list: TournamentCard[]): string[] {
+    return [
+        ...new Set(list.flatMap((t) => t.entries.flatMap((e) => e.tags))),
+    ].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
 }
 
 export function categoryOptions(list: TournamentCard[]): Option[] {
@@ -116,6 +127,14 @@ export function applyListState(
                 return false;
             }
             if (state.to && t.starts_on > state.to) {
+                return false;
+            }
+            if (
+                state.tags.length &&
+                !t.entries.some((e) =>
+                    state.tags.every((tag) => e.tags.includes(tag)),
+                )
+            ) {
                 return false;
             }
             if (keyword) {

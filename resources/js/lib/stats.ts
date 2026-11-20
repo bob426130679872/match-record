@@ -8,18 +8,20 @@ export const DEFAULT_STATS_FILTER: StatsFilter = {
     stage: null,
     play_style: null,
     opponent: null,
+    tags: [],
 };
 
 /** 網址只帶跟預設不同的條件 */
 export function statsQuery(
     filter: StatsFilter,
-): Record<string, string | number> {
+): Record<string, string | number | string[]> {
     return Object.fromEntries(
         Object.entries(filter).filter(
             ([key, value]) =>
                 value !== null &&
                 value !== '' &&
+                !(Array.isArray(value) && value.length === 0) &&
                 value !== DEFAULT_STATS_FILTER[key as keyof StatsFilter],
         ),
-    ) as Record<string, string | number>;
+    ) as Record<string, string | number | string[]>;
 }

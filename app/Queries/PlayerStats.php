@@ -69,7 +69,8 @@ class PlayerStats
             ->when($filter->category, fn (QueryBuilder $q, string $category) => $q->where('tournaments.category', $category))
             ->when($filter->stage, fn (QueryBuilder $q, string $stage) => $q->whereRaw('coalesce(matchups.stage, team_ties.stage) = ?', [$stage]))
             ->when($filter->playStyle, fn (QueryBuilder $q, string $style) => $q->whereJsonContains('matchups.play_styles', $style))
-            ->when($filter->opponent, fn (QueryBuilder $q, string $opponent) => $q->where('matchups.opponent_name', 'like', '%'.addcslashes($opponent, '%_\\').'%'));
+            ->when($filter->opponent, fn (QueryBuilder $q, string $opponent) => $q->where('matchups.opponent_name', 'like', '%'.addcslashes($opponent, '%_\\').'%'))
+            ->when($filter->tags !== [], fn (QueryBuilder $q) => $q->whereIn('matchups.tournament_entry_id', TagMatch::entryIds($user->id, $filter->tags)));
     }
 
     /**
@@ -88,6 +89,26 @@ class PlayerStats
             ->sort()
             ->values()
             ->all();
+    }
+
+    /**
+     * 篩選器用：公開賽事的參賽項目上用過的標籤。
+     *
+     * @return list<string>
+     */
+    public static function publicTags(User $user): array
+    {
+        return array_values(DB::table('tags')
+            ->join('entry_tag', 'entry_tag.tag_id', '=', 'tags.id')
+            ->join('tournament_entries', 'tournament_entries.id', '=', 'entry_tag.tournament_entry_id')
+            ->join('tournaments', 'tournaments.id', '=', 'tournament_entries.tournament_id')
+            ->where('tags.user_id', $user->id)
+            ->where('tournaments.is_public', true)
+            ->distinct()
+            ->orderBy('tags.name')
+            ->pluck('tags.name')
+            ->map(fn ($name) => (string) $name)
+            ->all());
     }
 
     /**

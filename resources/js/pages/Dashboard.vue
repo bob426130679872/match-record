@@ -14,6 +14,7 @@ import {
     DEFAULT_LIST_STATE,
     type TournamentListState,
     type TournamentView,
+    tagOptions,
     yearOptions,
 } from '@/lib/tournamentList';
 import { dashboard } from '@/routes';
@@ -50,6 +51,7 @@ const visible = computed(() =>
 );
 const years = computed(() => yearOptions(props.tournaments));
 const categories = computed(() => categoryOptions(props.tournaments));
+const tags = computed(() => tagOptions(props.tournaments));
 
 // 卡片／列表是個人偏好，記在這台瀏覽器
 const VIEW_KEY = 'dashboard-view';
@@ -139,6 +141,7 @@ watch(view, (value) => {
                     v-model:view="view"
                     :years="years"
                     :categories="categories"
+                    :tags="tags"
                 />
                 <p
                     v-if="visible.length !== tournaments.length"

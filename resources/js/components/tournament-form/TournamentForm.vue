@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { InertiaForm } from '@inertiajs/vue3';
+import { Link, type InertiaForm } from '@inertiajs/vue3';
 import {
     ChevronsDownUp,
     ChevronsUpDown,
@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import { edit as editTags } from '@/routes/tags';
 import type { FormOptions } from '@/types';
 import { computed, ref } from 'vue';
 import MatchupFields from './MatchupFields.vue';
@@ -192,7 +193,11 @@ function setAllExpanded(expanded: boolean) {
             <div class="grid gap-2">
                 <Label>參賽項目（同一場打多個組別時填）</Label>
                 <p class="text-sm text-muted-foreground">
-                    每個組別一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／要畢業了沒／亞軍」。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑。只打一個組別可以不填，用上面的「最終成績」就好。
+                    每個組別一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／要畢業了沒／亞軍」。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑（可以到<Link
+                        :href="editTags()"
+                        class="underline underline-offset-2"
+                        >設定 › 標籤庫</Link
+                    >改名或刪除）。只打一個組別可以不填，用上面的「最終成績」就好。
                 </p>
                 <div
                     v-for="(entry, index) in form.entries"

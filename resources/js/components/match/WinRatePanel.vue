@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { DEFAULT_STATS_FILTER } from '@/lib/stats';
 import type { CareerStats, Option, StatsFilter, StatsOptions } from '@/types';
 import StatTile from './StatTile.vue';
+import TagFilter from './TagFilter.vue';
 
 /**
  * 生涯勝率：以一場一場的對戰計算（不是團體對決的勝負）。
@@ -35,8 +36,10 @@ watch(
 );
 
 const isDefault = computed(() =>
-    (Object.keys(DEFAULT_STATS_FILTER) as (keyof StatsFilter)[]).every(
-        (key) => props.filter[key] === DEFAULT_STATS_FILTER[key],
+    (Object.keys(DEFAULT_STATS_FILTER) as (keyof StatsFilter)[]).every((key) =>
+        key === 'tags'
+            ? props.filter.tags.length === 0
+            : props.filter[key] === DEFAULT_STATS_FILTER[key],
     ),
 );
 
@@ -82,6 +85,13 @@ function selectValue(event: Event): string | null {
                 </button>
             </div>
         </div>
+
+        <TagFilter
+            class="mt-2"
+            :options="options.tags"
+            :model-value="filter.tags"
+            @update:model-value="(tags) => emit('change', { tags })"
+        />
 
         <div class="mt-2 flex flex-wrap gap-2">
             <select

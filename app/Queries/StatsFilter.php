@@ -25,6 +25,8 @@ final readonly class StatsFilter
         public ?string $stage = null,
         public ?string $playStyle = null,
         public ?string $opponent = null,
+        /** @var list<string> 參賽項目要同時有這些標籤 */
+        public array $tags = [],
     ) {}
 
     public static function fromRequest(Request $request): self
@@ -40,13 +42,14 @@ final readonly class StatsFilter
             stage: mb_substr($input('stage'), 0, 50) ?: null,
             playStyle: PlayStyle::tryFrom($input('play_style'))?->value,
             opponent: mb_substr($input('opponent'), 0, 100) ?: null,
+            tags: TagMatch::fromInput($request->input('stats.tags')),
         );
     }
 
     /**
      * 給前端顯示目前的條件。
      *
-     * @return array{source: string, year: int|null, category: string|null, stage: string|null, play_style: string|null, opponent: string|null}
+     * @return array{source: string, year: int|null, category: string|null, stage: string|null, play_style: string|null, opponent: string|null, tags: list<string>}
      */
     public function toArray(): array
     {
@@ -57,6 +60,7 @@ final readonly class StatsFilter
             'stage' => $this->stage,
             'play_style' => $this->playStyle,
             'opponent' => $this->opponent,
+            'tags' => $this->tags,
         ];
     }
 }

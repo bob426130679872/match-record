@@ -133,11 +133,14 @@ export type StatsFilter = {
     stage: string | null;
     play_style: string | null;
     opponent: string | null;
+    /** 參賽項目要同時有這些標籤 */
+    tags: string[];
 };
 
 export type StatsOptions = {
     play_styles: Option[];
     stages: string[];
+    tags: string[];
 };
 
 export type FormOptions = {

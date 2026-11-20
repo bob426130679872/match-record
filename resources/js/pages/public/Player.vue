@@ -6,6 +6,7 @@ import { computed, ref } from 'vue';
 import MatchupView from '@/components/match/MatchupView.vue';
 import TournamentCard from '@/components/match/TournamentCard.vue';
 import WinRatePanel from '@/components/match/WinRatePanel.vue';
+import TagFilter from '@/components/match/TagFilter.vue';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -28,6 +29,7 @@ type Filters = {
     category: string | null;
     q: string | null;
     opponent: string | null;
+    tags: string[];
 };
 
 const props = defineProps<{
@@ -76,7 +78,9 @@ const { getInitials } = useInitials();
 const keyword = ref(props.filters.q ?? '');
 
 const hasFilters = computed(() =>
-    Object.values(props.filters).some((value) => value !== null),
+    Object.values(props.filters).some((value) =>
+        Array.isArray(value) ? value.length > 0 : value !== null,
+    ),
 );
 
 const equipment = computed(() =>
@@ -106,7 +110,10 @@ const timeline = computed(() => {
 function buildQuery(filters: Filters, stats: StatsFilter) {
     const query: Record<string, FormDataConvertible> = Object.fromEntries(
         Object.entries(filters).filter(
-            ([, value]) => value !== null && value !== '',
+            ([, value]) =>
+                value !== null &&
+                value !== '' &&
+                !(Array.isArray(value) && value.length === 0),
         ),
     );
     const statsParams = statsQuery(stats);
@@ -151,7 +158,7 @@ function clearFilters() {
     router.get(
         playerShow.url(props.player.username),
         buildQuery(
-            { year: null, category: null, q: null, opponent: null },
+            { year: null, category: null, q: null, opponent: null, tags: [] },
             props.statsFilter,
         ),
         { preserveScroll: true },
@@ -204,6 +211,11 @@ function tournamentHref(id: number) {
     <h2 class="mt-8 text-lg font-semibold">賽事紀錄</h2>
 
     <section class="mt-3 space-y-3">
+        <TagFilter
+            :options="statsOptions.tags"
+            :model-value="filters.tags"
+            @update:model-value="(tags) => applyFilters({ tags })"
+        />
         <div class="flex flex-wrap gap-2">
             <select
                 class="h-9 rounded-md border bg-background px-3 text-sm"

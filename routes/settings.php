@@ -3,6 +3,7 @@
 use App\Http\Controllers\Settings\AvatarController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
+use App\Http\Controllers\Settings\TagController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -12,6 +13,10 @@ Route::middleware(['auth'])->group(function () {
     Route::patch('settings/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('settings/avatar', [AvatarController::class, 'store'])->name('avatar.store');
     Route::delete('settings/avatar', [AvatarController::class, 'destroy'])->name('avatar.destroy');
+
+    Route::get('settings/tags', [TagController::class, 'edit'])->name('tags.edit');
+    Route::patch('settings/tags/{tag}', [TagController::class, 'update'])->name('tags.update');
+    Route::delete('settings/tags/{tag}', [TagController::class, 'destroy'])->name('tags.destroy');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

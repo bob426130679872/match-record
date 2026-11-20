@@ -8,6 +8,7 @@ import { toUrl } from '@/lib/utils';
 import { edit as editAppearance } from '@/routes/appearance';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
+import { edit as editTags } from '@/routes/tags';
 import type { NavItem } from '@/types';
 
 const sidebarNavItems: NavItem[] = [
@@ -18,6 +19,10 @@ const sidebarNavItems: NavItem[] = [
     {
         title: '密碼',
         href: editSecurity(),
+    },
+    {
+        title: '標籤庫',
+        href: editTags(),
     },
     {
         title: '外觀',
