@@ -99,6 +99,7 @@ class PlayerStats
     {
         return self::ownerMatchups($user)
             ->where('matchups.format', MatchFormat::Singles->value)
+            ->whereNotNull('matchups.opponent_name')
             ->selectRaw('opponent_name as name, count(*) as matches, sum(won) as wins')
             ->groupBy('opponent_name')
             ->havingRaw('count(*) >= 2')

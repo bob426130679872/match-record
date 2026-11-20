@@ -88,10 +88,6 @@ test('invalid scores are rejected', function (array $payload, string $errorKey) 
     'unknown play style' => [['matchups' => [TournamentPayload::match(['play_styles' => ['magic']])]], 'matchups.0.play_styles.0'],
     'missing opponent' => [['matchups' => [TournamentPayload::match(['opponent_name' => ''])]], 'matchups.0.opponent_name'],
     'end before start' => [['ends_on' => '2026-04-01'], 'ends_on'],
-    'teammate rubber without player' => [['team_ties' => [[
-        'opponent_team' => 'A', 'stage' => null, 'points_manual' => false, 'our_points' => null, 'their_points' => null, 'notes' => null,
-        'rubbers' => [TournamentPayload::rubber(1, ['involves_owner' => false, 'teammates' => null])],
-    ]]], 'team_ties.0.rubbers.0.teammates'],
     'duplicate rubber numbers' => [['team_ties' => [[
         'opponent_team' => 'A', 'stage' => null, 'points_manual' => false, 'our_points' => null, 'their_points' => null, 'notes' => null,
         'rubbers' => [TournamentPayload::rubber(1), TournamentPayload::rubber(1)],
@@ -268,11 +264,12 @@ test('a blank rubber is kept as unrecorded and left out of every record', functi
         ->etc());
 });
 
-test('a partly filled rubber still needs an opponent and a result', function () {
-    $user = User::factory()->create();
+test('a rubber can be saved with only some details and is counted only with a result', function () {
+    $user = User::factory()->create(['username' => 'bob']);
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
         'category' => 'team',
+        'is_public' => true,
         'matchups' => [],
         'team_ties' => [[
             'opponent_team' => '郵局',
@@ -281,10 +278,28 @@ test('a partly filled rubber still needs an opponent and a result', function () 
             'our_points' => 3,
             'their_points' => 1,
             'notes' => null,
-            'rubbers' => [TournamentPayload::rubber(1, [
-                'opponent_name' => null, 'our_games' => null, 'their_games' => null, 'won' => null,
-                'game_scores' => [], 'notes' => '只記得對方很高',
-            ])],
+            'rubbers' => [
+                // 只記得我方派誰
+                TournamentPayload::rubber(2, [
+                    'involves_owner' => false, 'teammates' => '林宜慧', 'opponent_name' => null,
+                    'our_games' => null, 'their_games' => null, 'won' => null, 'game_scores' => [],
+                ]),
+                // 記得贏了但不記得對手
+                TournamentPayload::rubber(3, [
+                    'opponent_name' => null, 'our_games' => null, 'their_games' => null, 'won' => true, 'game_scores' => [],
+                ]),
+            ],
         ]],
-    ]))->assertSessionHasErrors(['team_ties.0.rubbers.0.opponent_name', 'team_ties.0.rubbers.0.won']);
+    ]))->assertSessionHasNoErrors();
+
+    expect(Matchup::where('rubber_no', 2)->sole())
+        ->teammates->toBe('林宜慧')
+        ->opponent_name->toBeNull()
+        ->won->toBeNull();
+
+    $this->get('/@bob')->assertInertia(fn ($page) => $page
+        ->where('stats.singles.matches', 1)
+        ->where('stats.singles.wins', 1)
+        ->where('frequentOpponents', [])
+        ->etc());
 });

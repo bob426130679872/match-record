@@ -14,16 +14,20 @@ const props = defineProps<{ matchup: Matchup; ownerName: string }>();
 
 const open = ref(false);
 
-/** 團體賽沒記到的點 */
-const unrecorded = computed(
-    () => props.matchup.won === null && props.matchup.opponent_name === null,
-);
-
 const hasDetails = computed(
     () =>
         props.matchup.play_style_labels.length > 0 ||
         props.matchup.game_scores.length > 0 ||
         !!props.matchup.notes,
+);
+
+/** 團體賽整點都沒記到 */
+const unrecorded = computed(
+    () =>
+        props.matchup.won === null &&
+        props.matchup.opponent_name === null &&
+        !props.matchup.teammates &&
+        !hasDetails.value,
 );
 </script>
 
@@ -63,13 +67,26 @@ const hasDetails = computed(
                                 / {{ matchup.teammates }}</template
                             >
                         </template>
-                        <template v-else>{{ matchup.teammates }}</template>
+                        <template v-else-if="matchup.teammates">{{
+                            matchup.teammates
+                        }}</template>
+                        <span v-else class="font-normal text-muted-foreground"
+                            >（未記錄）</span
+                        >
                     </span>
                     <span class="text-muted-foreground"> vs </span>
-                    <span class="font-medium">{{ matchup.opponent_name }}</span>
+                    <span v-if="matchup.opponent_name" class="font-medium">{{
+                        matchup.opponent_name
+                    }}</span>
+                    <span v-else class="text-muted-foreground">（未記錄）</span>
                 </span>
             </div>
             <span v-if="unrecorded" class="shrink-0" />
+            <span
+                v-else-if="matchup.our_games === null && matchup.won === null"
+                class="shrink-0 text-xs text-muted-foreground"
+                >勝負未記錄</span
+            >
             <span
                 v-else-if="matchup.our_games === null"
                 class="shrink-0 text-xs text-muted-foreground"

@@ -11,7 +11,7 @@ import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
 import PlayStyleTags from './PlayStyleTags.vue';
 import ResultInput from './ResultInput.vue';
-import { isBlankRubber, type MatchupForm } from './types';
+import type { MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useTournamentOwner } from './useTournamentOwner';
 
@@ -30,9 +30,6 @@ const rubber = defineModel<MatchupForm>({ required: true });
 
 /** 改點次交給上層處理（和別點撞號時互換） */
 const emit = defineEmits<{ renumber: [number] }>();
-
-/** 整點留白就是「沒有紀錄」，瀏覽器不必擋必填 */
-const blank = computed(() => isBlankRubber(rubber.value));
 
 const owner = useTournamentOwner();
 const ownerName = computed(() => owner.value.name);
@@ -193,7 +190,6 @@ const hasError = useExpandOnError(
                         :id="id('teammates')"
                         v-model="rubber.partners[0]"
                         class="h-9 min-w-0"
-                        :required="!blank"
                         placeholder="搭檔姓名"
                     />
                 </div>
@@ -204,14 +200,12 @@ const hasError = useExpandOnError(
                     label="我方選手"
                     input-class="h-9"
                     :placeholders="['隊友 1', '隊友 2']"
-                    :required="!blank"
                 />
                 <Input
                     v-else
                     :id="id('teammates')"
                     v-model="rubber.partners[0]"
                     class="h-9"
-                    :required="!blank"
                     placeholder="隊友姓名"
                 />
                 <InputError :message="error('teammates')" />
@@ -230,14 +224,12 @@ const hasError = useExpandOnError(
                     label="對方選手"
                     input-class="h-9"
                     :placeholders="['對手 1', '對手 2']"
-                    :required="!blank"
                 />
                 <Input
                     v-else
                     :id="id('opponent_name')"
                     v-model="rubber.opponents[0]"
                     class="h-9"
-                    :required="!blank"
                     placeholder="例如：王小明"
                 />
                 <InputError :message="error('opponent_name')" />
