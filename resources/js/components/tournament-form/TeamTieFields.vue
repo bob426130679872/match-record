@@ -62,6 +62,26 @@ watch(
     },
 );
 
+// 送出後又改過總點數，就先藏起上一次的錯誤，免得已經填好還一直顯示「請填寫」
+const pointsEdited = ref(false);
+watch(
+    () => props.errors,
+    () => (pointsEdited.value = false),
+);
+watch(
+    () => [
+        tie.value.points_manual,
+        tie.value.our_points,
+        tie.value.their_points,
+    ],
+    () => (pointsEdited.value = true),
+);
+const pointsError = computed(() =>
+    pointsEdited.value
+        ? undefined
+        : (error('our_points') ?? error('their_points')),
+);
+
 const COUNT_PRESETS = [3, 5, 7];
 const MAX_RUBBERS = 9;
 
@@ -241,9 +261,7 @@ function setRubberCount(count: number | null) {
                     手動填寫（只記錄部分點次時）
                 </label>
             </div>
-            <InputError
-                :message="error('our_points') ?? error('their_points')"
-            />
+            <InputError :message="pointsError" />
         </div>
 
         <div class="grid gap-2">

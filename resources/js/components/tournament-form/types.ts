@@ -257,6 +257,29 @@ function matchupPayload(m: MatchupForm) {
     };
 }
 
+/** 調整點數時先建好、但還沒填任何東西的點次 */
+function isBlankRubber(m: MatchupForm): boolean {
+    return (
+        opponentText(m) === '' &&
+        teammatesText(m) === '' &&
+        m.our_games === null &&
+        m.their_games === null &&
+        m.won === null &&
+        m.game_scores.every(([a, b]) => a.trim() === '' && b.trim() === '') &&
+        m.notes.trim() === ''
+    );
+}
+
+/**
+ * 送出前把空白的點次拿掉（直接改表單，錯誤訊息的索引才會和畫面上的點次對得上）。
+ * 只記得部分點次時，不必為了沒填的點次卡住存檔。
+ */
+export function pruneBlankRubbers(data: TournamentFormData): void {
+    for (const tie of data.team_ties) {
+        tie.rubbers = tie.rubbers.filter((r) => !isBlankRubber(r));
+    }
+}
+
 export function toPayload(data: TournamentFormData) {
     return {
         title: data.title.trim(),

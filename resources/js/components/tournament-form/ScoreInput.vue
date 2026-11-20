@@ -1,7 +1,17 @@
 <script setup lang="ts">
 /** 大比分：我方 : 對方，0～4 的快速按鈕比打字好用 */
-const ours = defineModel<number | null>('ours', { required: true });
-const theirs = defineModel<number | null>('theirs', { required: true });
+// 清空 type=number 欄位時 v-model.number 會給空字串，統一存成 null（沒填）
+const toScore = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+const ours = defineModel<number | null>('ours', {
+    required: true,
+    set: toScore,
+});
+const theirs = defineModel<number | null>('theirs', {
+    required: true,
+    set: toScore,
+});
 
 defineProps<{ max?: number; oursLabel?: string; theirsLabel?: string }>();
 </script>
