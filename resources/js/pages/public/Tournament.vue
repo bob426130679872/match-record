@@ -86,7 +86,12 @@ const sections = computed(() => {
     );
 });
 
-const grouped = computed(() => props.tournament.entries.length > 0);
+/** 只有一個項目又沒標籤時不分段，畫面跟以前一樣 */
+const grouped = computed(
+    () =>
+        props.tournament.entries.length > 1 ||
+        props.tournament.entries.some((e) => e.tags.length > 0),
+);
 
 const viewing = ref<number | null>(null);
 </script>
@@ -115,7 +120,6 @@ const viewing = ref<number | null>(null);
     <header class="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div class="min-w-0 flex-1 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
-                <Badge variant="outline">{{ tournament.category_label }}</Badge>
                 <Badge v-for="badge in resultBadges(tournament)" :key="badge">{{
                     badge
                 }}</Badge>
@@ -141,13 +145,6 @@ const viewing = ref<number | null>(null);
                     v-if="tournament.venue"
                     class="inline-flex items-center gap-1"
                     ><MapPin class="size-4" />{{ tournament.venue }}</span
-                >
-                <span
-                    v-if="tournament.team_name"
-                    class="inline-flex items-center gap-1"
-                    ><Users class="size-4" />隊名：{{
-                        tournament.team_name
-                    }}</span
                 >
                 <span
                     v-for="team in entryTeamNames(tournament.entries)"

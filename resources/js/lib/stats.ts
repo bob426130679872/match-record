@@ -4,7 +4,6 @@ import type { StatsFilter } from '@/types';
 export const DEFAULT_STATS_FILTER: StatsFilter = {
     source: 'all',
     year: null,
-    category: null,
     stage: null,
     play_style: null,
     opponent: null,

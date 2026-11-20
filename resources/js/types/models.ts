@@ -78,11 +78,6 @@ export type TournamentCard = {
     starts_on: string;
     ends_on: string | null;
     venue: string | null;
-    category: string;
-    category_label: string;
-    result_label: string | null;
-    /** 團體賽的我方隊名 */
-    team_name: string | null;
     /** 參賽選手名單 */
     roster: string[];
     /** 參賽項目（同一場打多個組別時，各自的隊名、成績與標籤） */
@@ -129,7 +124,6 @@ export type CareerStats = {
 export type StatsFilter = {
     source: 'all' | 'individual' | 'team';
     year: number | null;
-    category: string | null;
     stage: string | null;
     play_style: string | null;
     opponent: string | null;
@@ -146,7 +140,6 @@ export type StatsOptions = {
 export type FormOptions = {
     /** 賽事擁有者用過的所有標籤 */
     tagLibrary: string[];
-    categories: Option[];
     formats: Option[];
     playStyles: Option[];
 };

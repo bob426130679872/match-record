@@ -38,7 +38,6 @@ test('team tie points are summed from rubbers unless entered manually', function
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
-        'category' => 'team',
         'matchups' => [],
         'team_ties' => [
             [
@@ -170,7 +169,6 @@ test('a match can be recorded with only the result when the score is unknown', f
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
-        'category' => 'team',
         'matchups' => [
             TournamentPayload::match(['our_games' => null, 'their_games' => null, 'won' => false, 'game_scores' => []]),
         ],
@@ -211,21 +209,34 @@ test('an unknown score needs a result and cannot have game scores', function (ar
     'game scores without score' => [['our_games' => null, 'their_games' => null, 'won' => true], 'matchups.0.our_games'],
 ]);
 
-test('a team name can be saved and cleared', function () {
+test('every tournament needs at least one entry', function () {
     $user = User::factory()->create();
 
-    $this->actingAs($user)
-        ->post(route('tournaments.store'), TournamentPayload::make(['category' => 'team', 'team_name' => '  不悅的黃悅  ']))
-        ->assertSessionHasNoErrors();
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make(['entries' => []]))
+        ->assertSessionHasErrors('entries');
 
-    $tournament = Tournament::sole();
-    expect($tournament->team_name)->toBe('不悅的黃悅');
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make(['entries' => null]))
+        ->assertSessionHasErrors('entries');
+});
 
-    $this->actingAs($user)
-        ->put(route('tournaments.update', $tournament), TournamentPayload::make(['team_name' => null, 'lock_version' => $tournament->lock_version]))
-        ->assertSessionHasNoErrors();
+test('with a single entry, matches without an entry are filed under it', function () {
+    $user = User::factory()->create();
 
-    expect($tournament->fresh()->team_name)->toBeNull();
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'entries' => [TournamentPayload::entry(['name' => '社會團體', 'team_name' => '不悅的黃悅', 'result' => '冠軍'])],
+        'matchups' => [TournamentPayload::match(['entry_key' => null])],
+        'team_ties' => [[
+            'opponent_team' => '誠合順營造', 'stage' => '決賽', 'points_manual' => false,
+            'our_points' => null, 'their_points' => null, 'notes' => null,
+            'rubbers' => [TournamentPayload::rubber(1)],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $entry = Tournament::sole()->entries()->sole();
+
+    expect([$entry->name, $entry->team_name, $entry->result])->toBe(['社會團體', '不悅的黃悅', '冠軍'])
+        ->and(Matchup::pluck('tournament_entry_id')->unique()->all())->toBe([$entry->id])
+        ->and(TeamTie::sole()->tournament_entry_id)->toBe($entry->id);
 });
 
 test('a blank rubber is kept as unrecorded and left out of every record', function () {
@@ -236,7 +247,6 @@ test('a blank rubber is kept as unrecorded and left out of every record', functi
     ]);
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
-        'category' => 'team',
         'is_public' => true,
         'matchups' => [],
         'team_ties' => [[
@@ -268,7 +278,6 @@ test('a rubber can be saved with only some details and is counted only with a re
     $user = User::factory()->create(['username' => 'bob']);
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
-        'category' => 'team',
         'is_public' => true,
         'matchups' => [],
         'team_ties' => [[
@@ -309,7 +318,6 @@ test('a roster is saved without blanks or duplicates and can be cleared', functi
 
     $this->actingAs($user)
         ->post(route('tournaments.store'), TournamentPayload::make([
-            'category' => 'team',
             'roster' => ['黃悅', ' 林宜慧 ', '', '黃悅', '小武'],
         ]))
         ->assertSessionHasNoErrors();
@@ -332,7 +340,6 @@ test('entries keep their own team, result and tags, and matches belong to them',
     $user = User::factory()->create();
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
-        'category' => 'team',
         'entries' => [
             ['key' => 7, 'name' => ' 大專男單 ', 'team_name' => null, 'result' => '季軍', 'tags' => ['大專', '單打', '大專']],
             ['key' => 9, 'name' => '社會團體', 'team_name' => ' 要畢業了沒 ', 'result' => '亞軍', 'tags' => ['社會', ' 團體 ']],
@@ -381,11 +388,11 @@ test('tags stay in the owner\'s library after entries are removed and are offere
 
     $tournament = Tournament::sole();
     $this->actingAs($user)->put(route('tournaments.update', $tournament), TournamentPayload::make([
-        'entries' => [],
+        'entries' => [TournamentPayload::entry(['name' => '大專男單', 'tags' => []])],
         'lock_version' => $tournament->lock_version,
     ]))->assertSessionHasNoErrors();
 
-    expect($tournament->entries()->count())->toBe(0);
+    expect($tournament->entries()->sole()->tags()->count())->toBe(0);
 
     $this->actingAs($user)->get(route('tournaments.create'))
         ->assertInertia(fn ($page) => $page->where('tagLibrary', ['社會']));

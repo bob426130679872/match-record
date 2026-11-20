@@ -18,12 +18,29 @@ class TournamentPayload
             'starts_on' => '2026-04-10',
             'ends_on' => null,
             'venue' => '新莊體育館',
-            'category' => 'singles',
-            'result_label' => '八強',
+            'entries' => [self::entry()],
             'summary' => "## 心得\n\n發球太保守",
             'is_public' => true,
             'matchups' => [self::match()],
             'team_ties' => [],
+            ...$overrides,
+        ];
+    }
+
+    /**
+     * 一個參賽項目（預設 key 1、大專男單、八強）。
+     *
+     * @param  array<string, mixed>  $overrides
+     * @return array<string, mixed>
+     */
+    public static function entry(array $overrides = []): array
+    {
+        return [
+            'key' => 1,
+            'name' => '大專男單',
+            'team_name' => null,
+            'result' => '八強',
+            'tags' => [],
             ...$overrides,
         ];
     }

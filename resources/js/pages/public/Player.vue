@@ -26,7 +26,6 @@ import type {
 
 type Filters = {
     year: number | null;
-    category: string | null;
     q: string | null;
     opponent: string | null;
     tags: string[];
@@ -69,7 +68,6 @@ const props = defineProps<{
         })[];
     } | null;
     years: number[];
-    categories: Option[];
     filters: Filters;
     isOwner: boolean;
 }>();
@@ -158,7 +156,7 @@ function clearFilters() {
     router.get(
         playerShow.url(props.player.username),
         buildQuery(
-            { year: null, category: null, q: null, opponent: null, tags: [] },
+            { year: null, q: null, opponent: null, tags: [] },
             props.statsFilter,
         ),
         { preserveScroll: true },
@@ -203,7 +201,6 @@ function tournamentHref(id: number) {
         :filter="statsFilter"
         :options="statsOptions"
         :years="years"
-        :categories="categories"
         :loading="statsLoading"
         @change="applyStatsFilter"
     />
@@ -233,22 +230,6 @@ function tournamentHref(id: number) {
                 <option value="">全部年份</option>
                 <option v-for="year in years" :key="year" :value="year">
                     {{ year }}
-                </option>
-            </select>
-            <select
-                class="h-9 rounded-md border bg-background px-3 text-sm"
-                :value="filters.category ?? ''"
-                aria-label="組別"
-                @change="
-                    applyFilters({
-                        category:
-                            ($event.target as HTMLSelectElement).value || null,
-                    })
-                "
-            >
-                <option value="">全部組別</option>
-                <option v-for="c in categories" :key="c.value" :value="c.value">
-                    {{ c.label }}
                 </option>
             </select>
             <form class="flex min-w-48 flex-1 gap-2" @submit.prevent="search">

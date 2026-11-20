@@ -147,57 +147,24 @@ function setAllExpanded(expanded: boolean) {
                 </div>
             </div>
 
-            <div class="grid gap-4 sm:grid-cols-2">
-                <div class="grid gap-2">
-                    <Label for="venue">比賽地點／球館（選填）</Label>
-                    <Input
-                        id="venue"
-                        v-model="form.venue"
-                        placeholder="例如：新莊體育館"
-                    />
-                    <InputError :message="form.errors.venue" />
-                </div>
-                <div class="grid gap-2">
-                    <Label for="result_label">最終成績／名次（選填）</Label>
-                    <Input
-                        id="result_label"
-                        v-model="form.result_label"
-                        list="result-suggestions"
-                        placeholder="例如：八強"
-                    />
-                    <InputError :message="form.errors.result_label" />
-                </div>
+            <div class="grid gap-2">
+                <Label for="venue">比賽地點／球館（選填）</Label>
+                <Input
+                    id="venue"
+                    v-model="form.venue"
+                    placeholder="例如：新莊體育館"
+                />
+                <InputError :message="form.errors.venue" />
             </div>
 
             <div class="grid gap-2">
-                <Label>參賽組別</Label>
-                <div class="flex flex-wrap gap-2">
-                    <Button
-                        v-for="category in categories"
-                        :key="category.value"
-                        type="button"
-                        size="sm"
-                        :variant="
-                            form.category === category.value
-                                ? 'default'
-                                : 'outline'
-                        "
-                        @click="form.category = category.value"
-                    >
-                        {{ category.label }}
-                    </Button>
-                </div>
-                <InputError :message="form.errors.category" />
-            </div>
-
-            <div class="grid gap-2">
-                <Label>參賽項目（同一場打多個組別時填）</Label>
+                <Label>參賽項目</Label>
                 <p class="text-sm text-muted-foreground">
-                    每個組別一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／要畢業了沒／亞軍」。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑（可以到<Link
+                    這場打了哪些組別，每個一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／要畢業了沒／亞軍」。只打一個組別就填一列。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑（可以到<Link
                         :href="editTags()"
                         class="underline underline-offset-2"
                         >設定 › 標籤庫</Link
-                    >改名或刪除）。只打一個組別可以不填，用上面的「最終成績」就好。
+                    >改名或刪除）。
                 </p>
                 <div
                     v-for="(entry, index) in form.entries"
@@ -235,6 +202,7 @@ function setAllExpanded(expanded: boolean) {
                             size="icon"
                             class="order-2 text-muted-foreground hover:text-destructive sm:order-none"
                             aria-label="移除這個參賽項目"
+                            :disabled="form.entries.length === 1"
                             @click="removeEntry(index)"
                             ><Trash2
                         /></Button>
@@ -269,24 +237,7 @@ function setAllExpanded(expanded: boolean) {
                 </div>
             </div>
 
-            <div
-                v-if="form.category === 'team' || form.team_ties.length"
-                class="grid gap-2"
-            >
-                <Label for="team_name">隊名（選填）</Label>
-                <Input
-                    id="team_name"
-                    v-model="form.team_name"
-                    maxlength="100"
-                    placeholder="例如：不悅的黃悅"
-                />
-                <InputError :message="form.errors.team_name" />
-            </div>
-
-            <div
-                v-if="form.category === 'team' || form.team_ties.length"
-                class="grid gap-2"
-            >
+            <div class="grid gap-2">
                 <Label for="roster">參賽選手名單（選填）</Label>
                 <textarea
                     id="roster"

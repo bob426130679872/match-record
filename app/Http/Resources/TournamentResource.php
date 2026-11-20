@@ -55,10 +55,6 @@ class TournamentResource extends JsonResource
             'starts_on' => $this->starts_on->toDateString(),
             'ends_on' => $this->ends_on?->toDateString(),
             'venue' => $this->venue,
-            'category' => $this->category->value,
-            'category_label' => $this->category->label(),
-            'result_label' => $this->result_label,
-            'team_name' => $this->team_name,
             'roster' => $this->roster ?? [],
             'entries' => $this->whenLoaded('entries', fn () => array_values(
                 $this->entries->map(fn (TournamentEntry $entry) => $entry->toPayload())->all(),

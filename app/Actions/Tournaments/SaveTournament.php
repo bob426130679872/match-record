@@ -39,9 +39,6 @@ class SaveTournament
                 'starts_on' => $data['starts_on'],
                 'ends_on' => ($data['ends_on'] ?? null) === $data['starts_on'] ? null : ($data['ends_on'] ?? null),
                 'venue' => $data['venue'] ?? null,
-                'category' => $data['category'],
-                'result_label' => $data['result_label'] ?? null,
-                'team_name' => $data['team_name'] ?? null,
                 'roster' => self::roster($data['roster'] ?? null),
                 'summary' => $data['summary'] ?? null,
                 'is_public' => (bool) $data['is_public'],
@@ -164,7 +161,12 @@ class SaveTournament
     {
         $key = $item['entry_key'] ?? null;
 
-        return $key === null ? null : ($entryIds[(int) $key] ?? null);
+        // 只有一個參賽項目時，沒指定的對戰就歸到它
+        if ($key === null) {
+            return count($entryIds) === 1 ? (int) array_values($entryIds)[0] : null;
+        }
+
+        return $entryIds[(int) $key] ?? null;
     }
 
     private static function text(mixed $value): ?string

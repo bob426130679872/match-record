@@ -10,7 +10,6 @@ import TournamentRow from '@/components/match/TournamentRow.vue';
 import { Button } from '@/components/ui/button';
 import {
     applyListState,
-    categoryOptions,
     DEFAULT_LIST_STATE,
     type TournamentListState,
     type TournamentView,
@@ -50,7 +49,6 @@ const visible = computed(() =>
     applyListState(props.tournaments, listState.value),
 );
 const years = computed(() => yearOptions(props.tournaments));
-const categories = computed(() => categoryOptions(props.tournaments));
 const tags = computed(() => tagOptions(props.tournaments));
 
 // 卡片／列表是個人偏好，記在這台瀏覽器
@@ -140,7 +138,6 @@ watch(view, (value) => {
                     v-model="listState"
                     v-model:view="view"
                     :years="years"
-                    :categories="categories"
                     :tags="tags"
                 />
                 <p

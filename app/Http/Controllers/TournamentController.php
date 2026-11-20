@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Actions\Tournaments\SaveTournament;
 use App\Enums\MatchFormat;
 use App\Enums\PlayStyle;
-use App\Enums\TournamentCategory;
 use App\Http\Requests\TournamentRequest;
 use App\Http\Resources\TournamentResource;
 use App\Models\Tournament;
@@ -115,7 +114,6 @@ class TournamentController extends Controller
     {
         return [
             'tagLibrary' => array_values($owner->tags()->pluck('name')->all()),
-            'categories' => TournamentCategory::options(),
             'formats' => MatchFormat::options(),
             'playStyles' => PlayStyle::options(),
         ];

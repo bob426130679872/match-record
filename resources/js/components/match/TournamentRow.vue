@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { ChevronRight, Lock } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
-import { entryTeamNames, resultBadges } from '@/lib/entries';
+import { entryNames, entryTeamNames, resultBadges } from '@/lib/entries';
 import { formatDateRange } from '@/lib/format';
 import type { TournamentCard } from '@/types';
 import RecordSplit from './RecordSplit.vue';
@@ -42,11 +42,8 @@ defineProps<{
                 <span class="tabular-nums">{{
                     formatDateRange(tournament.starts_on, tournament.ends_on)
                 }}</span>
-                <span>{{ tournament.category_label }}</span>
+                <span>{{ entryNames(tournament.entries) }}</span>
                 <span v-if="tournament.venue">{{ tournament.venue }}</span>
-                <span v-if="tournament.team_name"
-                    >隊名：{{ tournament.team_name }}</span
-                >
                 <span
                     v-for="team in entryTeamNames(tournament.entries)"
                     :key="team"

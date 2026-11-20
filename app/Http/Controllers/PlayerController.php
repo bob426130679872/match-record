@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Enums\MatchFormat;
 use App\Enums\PlayStyle;
-use App\Enums\TournamentCategory;
 use App\Http\Resources\MatchupResource;
 use App\Http\Resources\TournamentResource;
 use App\Models\Matchup;
@@ -28,7 +27,6 @@ class PlayerController extends Controller
     {
         $filters = [
             'year' => $request->integer('year') ?: null,
-            'category' => TournamentCategory::tryFrom($request->string('category')->toString())?->value,
             'q' => $request->string('q')->trim()->limit(50, '')->toString() ?: null,
             'opponent' => $request->string('opponent')->trim()->limit(100, '')->toString() ?: null,
             'tags' => TagMatch::fromInput($request->input('tags')),
@@ -37,7 +35,6 @@ class PlayerController extends Controller
         $tournaments = PlayerStats::withRecord($user->tournaments()->public()->getQuery())
             ->with(['coverPhoto', 'entries.tags'])
             ->when($filters['year'], fn (Builder $q, int $year) => $q->whereYear('starts_on', $year))
-            ->when($filters['category'], fn (Builder $q, string $category) => $q->where('category', $category))
             ->when($filters['q'], fn (Builder $q, string $keyword) => $q->where(fn (Builder $q) => $q
                 ->where('title', 'like', '%'.$this->escapeLike($keyword).'%')
                 ->orWhereHas('allMatchups', fn (Builder $q) => $q->where('opponent_name', 'like', '%'.$this->escapeLike($keyword).'%'))
@@ -80,7 +77,6 @@ class PlayerController extends Controller
             ],
             'headToHead' => $filters['opponent'] ? $this->headToHead($request, $user, $filters['opponent']) : null,
             'years' => $this->years($user),
-            'categories' => TournamentCategory::options(),
             'filters' => $filters,
             'isOwner' => $request->user()?->id === $user->id,
         ]);

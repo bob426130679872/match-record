@@ -34,7 +34,6 @@ function submit() {
         <h1 class="mb-6 text-2xl font-bold">新增賽事</h1>
         <TournamentForm
             :form="form"
-            :categories="categories"
             :formats="formats"
             :play-styles="playStyles"
             :tag-library="tagLibrary"

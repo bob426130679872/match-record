@@ -106,7 +106,6 @@ function remove() {
 
         <TournamentForm
             :form="form"
-            :categories="categories"
             :formats="formats"
             :play-styles="playStyles"
             :tag-library="tagLibrary"

@@ -29,7 +29,6 @@ function seedPlayer(): User
     $save->handle($user, TournamentPayload::make([
         'title' => '大專盃團體賽',
         'starts_on' => '2025-04-10',
-        'category' => 'team',
         'matchups' => [],
         'team_ties' => [[
             'opponent_team' => '台大電機', 'stage' => null, 'points_manual' => false,
@@ -89,7 +88,6 @@ test('the player page can be filtered', function (array $query, array $titles) {
             ->where('tournaments.data', fn ($data) => collect($data)->pluck('title')->all() === $titles));
 })->with([
     'year' => [['year' => 2025], ['大專盃團體賽']],
-    'category' => [['category' => 'team'], ['大專盃團體賽']],
     'keyword in title' => [['q' => '月賽'], ['球館月賽']],
     'keyword in opponent' => [['q' => '李大'], ['球館月賽']],
     'keyword in team' => [['q' => '電機'], ['大專盃團體賽']],
@@ -165,7 +163,6 @@ function addDoubles(User $user): void
     app(SaveTournament::class)->handle($user, TournamentPayload::make([
         'title' => '雙打邀請賽',
         'starts_on' => '2026-10-01',
-        'category' => 'doubles',
         'matchups' => [
             TournamentPayload::match([
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明',
@@ -235,10 +232,9 @@ test('the win rate is recalculated for each filter', function (array $stats, arr
     'individual events' => [['source' => 'individual'], [2, 1], [3, 1]],
     'team rubbers' => [['source' => 'team'], [1, 1], [0, 0]],
     'year' => [['year' => 2025], [1, 1], [0, 0]],
-    'category' => [['category' => 'doubles'], [0, 0], [3, 1]],
     'stage' => [['stage' => '八強'], [2, 1], [3, 1]],
     'play style' => [['play_style' => 'chopper'], [0, 0], [1, 0]],
     'opponent keyword' => [['opponent' => '王'], [2, 2], [2, 0]],
     'nothing matches' => [['opponent' => '沒有這個人'], [0, 0], [0, 0]],
-    'unknown values are ignored' => [['source' => 'x', 'category' => 'x', 'play_style' => 'x'], [3, 2], [3, 1]],
+    'unknown values are ignored' => [['source' => 'x', 'play_style' => 'x'], [3, 2], [3, 1]],
 ]);

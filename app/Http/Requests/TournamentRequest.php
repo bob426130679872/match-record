@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Enums\MatchFormat;
 use App\Enums\PlayStyle;
-use App\Enums\TournamentCategory;
 use App\Models\Tag;
 use App\Support\MatchScore;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -39,14 +38,12 @@ class TournamentRequest extends FormRequest
             'starts_on' => ['required', 'date'],
             'ends_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'venue' => ['nullable', 'string', 'max:120'],
-            'category' => ['required', Rule::enum(TournamentCategory::class)],
-            'result_label' => ['nullable', 'string', 'max:50'],
-            'team_name' => ['nullable', 'string', 'max:100'],
             'roster' => ['nullable', 'array', 'max:'.self::MAX_ROSTER],
             'roster.*' => ['nullable', 'string', 'max:50'],
 
             // 參賽項目：key 是表單裡的暫時編號，對戰用 entry_key 指向它
-            'entries' => ['nullable', 'array', 'max:'.self::MAX_ENTRIES],
+            // 每場賽事至少一個參賽項目（組別、隊名、成績都記在項目上）
+            'entries' => ['required', 'array', 'min:1', 'max:'.self::MAX_ENTRIES],
             'entries.*.key' => ['required', 'integer'],
             'entries.*.name' => ['required', 'string', 'max:30'],
             'entries.*.team_name' => ['nullable', 'string', 'max:100'],
@@ -218,9 +215,9 @@ class TournamentRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'team_name' => '隊名',
             'roster' => '參賽選手名單',
             'roster.*' => '選手姓名',
+            'entries' => '參賽項目',
             'entries.*.name' => '參賽項目名稱',
             'entries.*.team_name' => '項目隊名',
             'entries.*.result' => '項目成績',

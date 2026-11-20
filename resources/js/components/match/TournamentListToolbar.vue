@@ -10,11 +10,10 @@ import {
     type TournamentListState,
     type TournamentView,
 } from '@/lib/tournamentList';
-import type { Option } from '@/types';
 import TagFilter from './TagFilter.vue';
 
-/** 我的賽事：搜尋、年份、類型、公開狀態、排序與卡片／列表切換 */
-defineProps<{ years: string[]; categories: Option[]; tags: string[] }>();
+/** 我的賽事：搜尋、年份、標籤、公開狀態、排序與卡片／列表切換 */
+defineProps<{ years: string[]; tags: string[] }>();
 
 const state = defineModel<TournamentListState>({ required: true });
 const view = defineModel<TournamentView>('view', { required: true });
@@ -65,16 +64,6 @@ const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
                 aria-label="結束日期"
             />
         </div>
-        <select v-model="state.category" :class="selectClass" aria-label="類型">
-            <option value="">所有類型</option>
-            <option
-                v-for="category in categories"
-                :key="category.value"
-                :value="category.value"
-            >
-                {{ category.label }}
-            </option>
-        </select>
         <select
             v-model="state.visibility"
             :class="selectClass"

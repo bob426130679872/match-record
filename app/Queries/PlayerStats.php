@@ -66,7 +66,6 @@ class PlayerStats
             ->when($filter->source === StatsFilter::SOURCE_INDIVIDUAL, fn (QueryBuilder $q) => $q->whereNull('matchups.team_tie_id'))
             ->when($filter->source === StatsFilter::SOURCE_TEAM, fn (QueryBuilder $q) => $q->whereNotNull('matchups.team_tie_id'))
             ->when($filter->year, fn (QueryBuilder $q, int $year) => $q->whereYear('tournaments.starts_on', $year))
-            ->when($filter->category, fn (QueryBuilder $q, string $category) => $q->where('tournaments.category', $category))
             ->when($filter->stage, fn (QueryBuilder $q, string $stage) => $q->whereRaw('coalesce(matchups.stage, team_ties.stage) = ?', [$stage]))
             ->when($filter->playStyle, fn (QueryBuilder $q, string $style) => $q->whereJsonContains('matchups.play_styles', $style))
             ->when($filter->opponent, fn (QueryBuilder $q, string $opponent) => $q->where('matchups.opponent_name', 'like', '%'.addcslashes($opponent, '%_\\').'%'))

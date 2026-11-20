@@ -4,7 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { CalendarDays, Lock, MapPin } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
-import { resultBadges } from '@/lib/entries';
+import { entryNames, resultBadges } from '@/lib/entries';
 import { formatDateRange } from '@/lib/format';
 import type { TournamentCard } from '@/types';
 
@@ -85,7 +85,9 @@ defineProps<{
                 >
             </div>
             <div class="mt-auto flex items-center justify-between pt-1">
-                <Badge variant="outline">{{ tournament.category_label }}</Badge>
+                <Badge v-if="tournament.entries.length" variant="outline">{{
+                    entryNames(tournament.entries)
+                }}</Badge>
                 <span
                     v-if="showAuthor && tournament.user"
                     class="text-sm text-muted-foreground"

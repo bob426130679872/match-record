@@ -2,7 +2,6 @@
 
 namespace Database\Factories;
 
-use App\Enums\TournamentCategory;
 use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -23,8 +22,6 @@ class TournamentFactory extends Factory
             'starts_on' => fake()->dateTimeBetween('-2 years', 'now')->format('Y-m-d'),
             'ends_on' => null,
             'venue' => fake()->optional()->randomElement(['台大綜合體育館', '新莊體育館', '大安運動中心']),
-            'category' => fake()->randomElement(TournamentCategory::cases()),
-            'result_label' => fake()->optional()->randomElement(['冠軍', '亞軍', '八強', '十六強', '小組賽止步']),
             'summary' => null,
             'is_public' => true,
         ];

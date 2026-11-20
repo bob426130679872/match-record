@@ -59,9 +59,6 @@ export type TournamentFormData = {
     starts_on: string;
     ends_on: string;
     venue: string;
-    category: string;
-    result_label: string;
-    team_name: string;
     /** 參賽選手名單，一行一位（也接受逗號、頓號分隔） */
     roster: string;
     entries: EntryForm[];
@@ -236,11 +233,9 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             starts_on: new Date().toLocaleDateString('sv-SE'),
             ends_on: '',
             venue: '',
-            category: 'singles',
-            result_label: '',
-            team_name: '',
             roster: '',
-            entries: [],
+            // 新賽事預設一個空白項目，只打一個組別時填這一列就好
+            entries: [blankEntry()],
             summary: '',
             is_public: true,
             lock_version: null,
@@ -267,9 +262,6 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
         starts_on: t.starts_on,
         ends_on: t.ends_on ?? '',
         venue: t.venue ?? '',
-        category: t.category,
-        result_label: t.result_label ?? '',
-        team_name: t.team_name ?? '',
         roster: t.roster.join('\n'),
         entries,
         summary: t.summary ?? '',
@@ -339,9 +331,6 @@ export function toPayload(data: TournamentFormData) {
         starts_on: data.starts_on,
         ends_on: data.ends_on || null,
         venue: emptyToNull(data.venue),
-        category: data.category,
-        result_label: emptyToNull(data.result_label),
-        team_name: emptyToNull(data.team_name),
         roster: splitRoster(data.roster),
         // 整列空白的項目略過；有填其他欄位但沒填名稱的，送出讓後端提示
         entries: data.entries

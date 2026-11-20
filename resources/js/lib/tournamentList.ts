@@ -1,10 +1,9 @@
-import type { Option, TournamentCard } from '@/types';
+import type { TournamentCard } from '@/types';
 
 /** 後台「我的賽事」的篩選與排序（資料已經全部載入，直接在前端處理） */
 export type TournamentListState = {
     keyword: string;
     year: string;
-    category: string;
     visibility: '' | 'public' | 'private';
     /** 日期區間（YYYY-MM-DD），只要賽期有重疊就算 */
     from: string;
@@ -34,7 +33,6 @@ export const SORT_OPTIONS: { value: TournamentSort; label: string }[] = [
 export const DEFAULT_LIST_STATE: TournamentListState = {
     keyword: '',
     year: '',
-    category: '',
     visibility: '',
     from: '',
     to: '',
@@ -46,7 +44,6 @@ export function isFiltered(state: TournamentListState): boolean {
     return (
         state.keyword.trim() !== '' ||
         state.year !== '' ||
-        state.category !== '' ||
         state.visibility !== '' ||
         state.from !== '' ||
         state.to !== '' ||
@@ -65,14 +62,6 @@ export function tagOptions(list: TournamentCard[]): string[] {
     return [
         ...new Set(list.flatMap((t) => t.entries.flatMap((e) => e.tags))),
     ].sort((a, b) => a.localeCompare(b, 'zh-Hant'));
-}
-
-export function categoryOptions(list: TournamentCard[]): Option[] {
-    const seen = new Map<string, string>();
-    for (const t of list) {
-        seen.set(t.category, t.category_label);
-    }
-    return [...seen].map(([value, label]) => ({ value, label }));
 }
 
 function singlesMatches(t: TournamentCard): number {
@@ -114,9 +103,6 @@ export function applyListState(
             if (state.year && !t.starts_on.startsWith(state.year)) {
                 return false;
             }
-            if (state.category && t.category !== state.category) {
-                return false;
-            }
             if (state.visibility === 'public' && !t.is_public) {
                 return false;
             }
@@ -141,8 +127,6 @@ export function applyListState(
                 const haystack = [
                     t.title,
                     t.venue,
-                    t.result_label,
-                    t.team_name,
                     ...t.roster,
                     ...t.entries.flatMap((e) => [
                         e.name,

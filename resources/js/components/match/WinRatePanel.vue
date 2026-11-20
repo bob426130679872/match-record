@@ -17,7 +17,6 @@ const props = defineProps<{
     filter: StatsFilter;
     options: StatsOptions;
     years: number[];
-    categories: Option[];
     loading: boolean;
 }>();
 
@@ -107,17 +106,6 @@ function selectValue(event: Event): string | null {
                 <option value="">全部年份</option>
                 <option v-for="year in years" :key="year" :value="year">
                     {{ year }}
-                </option>
-            </select>
-            <select
-                class="h-9 rounded-md border bg-background px-3 text-sm"
-                :value="filter.category ?? ''"
-                aria-label="賽事組別"
-                @change="emit('change', { category: selectValue($event) })"
-            >
-                <option value="">全部組別</option>
-                <option v-for="c in categories" :key="c.value" :value="c.value">
-                    {{ c.label }}
                 </option>
             </select>
             <select
