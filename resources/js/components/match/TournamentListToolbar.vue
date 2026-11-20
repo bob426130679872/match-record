@@ -47,6 +47,23 @@ const selectClass = 'h-9 rounded-md border bg-background px-2 text-sm';
                 {{ year }}
             </option>
         </select>
+        <div class="flex items-center gap-1">
+            <input
+                v-model="state.from"
+                type="date"
+                :max="state.to || undefined"
+                :class="selectClass"
+                aria-label="開始日期"
+            />
+            <span class="text-sm text-muted-foreground">~</span>
+            <input
+                v-model="state.to"
+                type="date"
+                :min="state.from || undefined"
+                :class="selectClass"
+                aria-label="結束日期"
+            />
+        </div>
         <select v-model="state.category" :class="selectClass" aria-label="類型">
             <option value="">所有類型</option>
             <option

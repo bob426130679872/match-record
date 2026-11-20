@@ -6,6 +6,9 @@ export type TournamentListState = {
     year: string;
     category: string;
     visibility: '' | 'public' | 'private';
+    /** 日期區間（YYYY-MM-DD），只要賽期有重疊就算 */
+    from: string;
+    to: string;
     sort: TournamentSort;
 };
 
@@ -31,6 +34,8 @@ export const DEFAULT_LIST_STATE: TournamentListState = {
     year: '',
     category: '',
     visibility: '',
+    from: '',
+    to: '',
     sort: 'date_desc',
 };
 
@@ -39,7 +44,9 @@ export function isFiltered(state: TournamentListState): boolean {
         state.keyword.trim() !== '' ||
         state.year !== '' ||
         state.category !== '' ||
-        state.visibility !== ''
+        state.visibility !== '' ||
+        state.from !== '' ||
+        state.to !== ''
     );
 }
 
@@ -103,6 +110,12 @@ export function applyListState(
                 return false;
             }
             if (state.visibility === 'private' && t.is_public) {
+                return false;
+            }
+            if (state.from && (t.ends_on ?? t.starts_on) < state.from) {
+                return false;
+            }
+            if (state.to && t.starts_on > state.to) {
                 return false;
             }
             if (keyword) {

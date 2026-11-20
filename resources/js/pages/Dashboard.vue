@@ -43,6 +43,8 @@ const listState = useRemember(
     ref<TournamentListState>({ ...DEFAULT_LIST_STATE }),
     'dashboard-list',
 ) as Ref<TournamentListState>;
+// 舊版記住的狀態可能缺少新欄位
+listState.value = { ...DEFAULT_LIST_STATE, ...listState.value };
 const visible = computed(() =>
     applyListState(props.tournaments, listState.value),
 );
