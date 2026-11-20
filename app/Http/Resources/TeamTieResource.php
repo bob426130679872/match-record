@@ -18,6 +18,7 @@ class TeamTieResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'entry_id' => $this->tournament_entry_id,
             'opponent_team' => $this->opponent_team,
             'stage' => $this->stage,
             'our_points' => $this->our_points,

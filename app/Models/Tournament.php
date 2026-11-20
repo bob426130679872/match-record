@@ -125,6 +125,16 @@ class Tournament extends Model
     }
 
     /**
+     * 參賽項目（例如大專男單、社會團體），各自有隊名、成績與標籤。
+     *
+     * @return HasMany<TournamentEntry, $this>
+     */
+    public function entries(): HasMany
+    {
+        return $this->hasMany(TournamentEntry::class)->orderBy('sort_order');
+    }
+
+    /**
      * @return HasMany<TeamTie, $this>
      */
     public function teamTies(): HasMany

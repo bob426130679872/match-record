@@ -109,6 +109,7 @@ function remove() {
             :categories="categories"
             :formats="formats"
             :play-styles="playStyles"
+            :tag-library="tagLibrary"
             :owner="ownerForForm"
             submit-label="儲存變更"
             @submit="submit"

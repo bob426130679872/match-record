@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Enums\MatchFormat;
 use App\Enums\PlayStyle;
 use App\Enums\TournamentCategory;
+use App\Models\Tag;
 use App\Support\MatchScore;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -24,6 +25,10 @@ class TournamentRequest extends FormRequest
 
     public const int MAX_ROSTER = 40;
 
+    public const int MAX_ENTRIES = 10;
+
+    public const int MAX_TAGS_PER_ENTRY = 10;
+
     /**
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -39,6 +44,17 @@ class TournamentRequest extends FormRequest
             'team_name' => ['nullable', 'string', 'max:100'],
             'roster' => ['nullable', 'array', 'max:'.self::MAX_ROSTER],
             'roster.*' => ['nullable', 'string', 'max:50'],
+
+            // 參賽項目：key 是表單裡的暫時編號，對戰用 entry_key 指向它
+            'entries' => ['nullable', 'array', 'max:'.self::MAX_ENTRIES],
+            'entries.*.key' => ['required', 'integer'],
+            'entries.*.name' => ['required', 'string', 'max:30'],
+            'entries.*.team_name' => ['nullable', 'string', 'max:100'],
+            'entries.*.result' => ['nullable', 'string', 'max:50'],
+            'entries.*.tags' => ['nullable', 'array', 'max:'.self::MAX_TAGS_PER_ENTRY],
+            'entries.*.tags.*' => ['required', 'string', 'max:'.Tag::MAX_LENGTH],
+            'matchups.*.entry_key' => ['nullable', 'integer'],
+            'team_ties.*.entry_key' => ['nullable', 'integer'],
             'summary' => ['nullable', 'string', 'max:20000'],
             'is_public' => ['required', 'boolean'],
             // 編輯時表單載入當下的版本，用來偵測共編衝突
@@ -104,6 +120,8 @@ class TournamentRequest extends FormRequest
                     return;
                 }
 
+                $this->checkEntryKeys($validator);
+
                 /** @var list<array<string, mixed>> $matchups */
                 $matchups = $this->input('matchups', []);
                 foreach ($matchups as $i => $match) {
@@ -117,6 +135,31 @@ class TournamentRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /**
+     * 參賽項目的 key 不能重複，對戰指向的項目必須存在。
+     */
+    private function checkEntryKeys(Validator $validator): void
+    {
+        /** @var list<array<string, mixed>> $entries */
+        $entries = $this->input('entries') ?? [];
+        $keys = array_map(fn (array $entry) => (int) $entry['key'], $entries);
+
+        if (count($keys) !== count(array_unique($keys))) {
+            $validator->errors()->add('entries', '參賽項目重複了，請重新整理頁面再試一次。');
+        }
+
+        foreach (['matchups', 'team_ties'] as $list) {
+            /** @var list<array<string, mixed>> $items */
+            $items = $this->input($list, []);
+            foreach ($items as $i => $item) {
+                $key = $item['entry_key'] ?? null;
+                if ($key !== null && ! in_array((int) $key, $keys, true)) {
+                    $validator->errors()->add("$list.$i.entry_key", '找不到這個參賽項目，請重新選擇。');
+                }
+            }
+        }
     }
 
     /**
@@ -178,6 +221,11 @@ class TournamentRequest extends FormRequest
             'team_name' => '隊名',
             'roster' => '參賽選手名單',
             'roster.*' => '選手姓名',
+            'entries.*.name' => '參賽項目名稱',
+            'entries.*.team_name' => '項目隊名',
+            'entries.*.result' => '項目成績',
+            'entries.*.tags' => '標籤',
+            'entries.*.tags.*' => '標籤',
             'matchups.*.opponent_name' => '對手姓名',
             'matchups.*.our_games' => '我方局數',
             'matchups.*.their_games' => '對方局數',

@@ -37,6 +37,7 @@ function submit() {
             :categories="categories"
             :formats="formats"
             :play-styles="playStyles"
+            :tag-library="tagLibrary"
             submit-label="建立賽事"
             @submit="submit"
         >

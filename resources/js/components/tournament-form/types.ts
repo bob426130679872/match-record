@@ -11,6 +11,8 @@ export const NAME_SEPARATOR = ' / ';
 export type MatchupForm = {
     key: number;
     rubber_no: number;
+    /** 所屬參賽項目的 key（個人對戰才用；團體賽的點跟著團體對決） */
+    entry_key: number | null;
     format: MatchFormat;
     stage: string;
     involves_owner: boolean;
@@ -32,6 +34,7 @@ export type MatchupForm = {
 
 export type TeamTieForm = {
     key: number;
+    entry_key: number | null;
     opponent_team: string;
     stage: string;
     points_manual: boolean;
@@ -40,6 +43,15 @@ export type TeamTieForm = {
     notes: string;
     rubbers: MatchupForm[];
     expanded: boolean;
+};
+
+/** 參賽項目：同一場賽事參加的一個組別，各自記隊名、成績與標籤 */
+export type EntryForm = {
+    key: number;
+    name: string;
+    team_name: string;
+    result: string;
+    tags: string[];
 };
 
 export type TournamentFormData = {
@@ -52,6 +64,7 @@ export type TournamentFormData = {
     team_name: string;
     /** 參賽選手名單，一行一位（也接受逗號、頓號分隔） */
     roster: string;
+    entries: EntryForm[];
     summary: string;
     is_public: boolean;
     /** 編輯時載入當下的版本；共編時用來偵測別人先存過檔 */
@@ -63,10 +76,18 @@ export type TournamentFormData = {
 let nextKey = 1;
 export const newKey = () => nextKey++;
 
-export function blankMatchup(rubberNo = 1): MatchupForm {
+export function blankEntry(): EntryForm {
+    return { key: newKey(), name: '', team_name: '', result: '', tags: [] };
+}
+
+export function blankMatchup(
+    rubberNo = 1,
+    entryKey: number | null = null,
+): MatchupForm {
     return {
         key: newKey(),
         rubber_no: rubberNo,
+        entry_key: entryKey,
         format: 'singles',
         stage: '',
         involves_owner: true,
@@ -83,9 +104,10 @@ export function blankMatchup(rubberNo = 1): MatchupForm {
     };
 }
 
-export function blankTeamTie(): TeamTieForm {
+export function blankTeamTie(entryKey: number | null = null): TeamTieForm {
     return {
         key: newKey(),
+        entry_key: entryKey,
         opponent_team: '',
         stage: '',
         points_manual: false,
@@ -162,11 +184,19 @@ export function matchHasContent(m: MatchupForm): boolean {
     );
 }
 
-function matchupFromModel(m: Matchup): MatchupForm {
+/** 資料庫的項目 id → 表單裡的項目 key */
+type EntryKeys = Map<number, number>;
+
+function entryKeyOf(keys: EntryKeys, id: number | null): number | null {
+    return id === null ? null : (keys.get(id) ?? null);
+}
+
+function matchupFromModel(m: Matchup, keys: EntryKeys): MatchupForm {
     const doubles = m.format === 'doubles';
     return {
         key: newKey(),
         rubber_no: m.rubber_no ?? 1,
+        entry_key: entryKeyOf(keys, m.entry_id),
         format: m.format,
         stage: m.stage ?? '',
         involves_owner: m.involves_owner,
@@ -184,16 +214,17 @@ function matchupFromModel(m: Matchup): MatchupForm {
     };
 }
 
-function teamTieFromModel(t: TeamTie): TeamTieForm {
+function teamTieFromModel(t: TeamTie, keys: EntryKeys): TeamTieForm {
     return {
         key: newKey(),
+        entry_key: entryKeyOf(keys, t.entry_id),
         opponent_team: t.opponent_team,
         stage: t.stage ?? '',
         points_manual: t.points_manual,
         our_points: t.our_points,
         their_points: t.their_points,
         notes: t.notes ?? '',
-        rubbers: t.rubbers.map(matchupFromModel),
+        rubbers: t.rubbers.map((r) => matchupFromModel(r, keys)),
         expanded: false,
     };
 }
@@ -209,6 +240,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             result_label: '',
             team_name: '',
             roster: '',
+            entries: [],
             summary: '',
             is_public: true,
             lock_version: null,
@@ -216,6 +248,19 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             team_ties: [],
         };
     }
+
+    const keys: EntryKeys = new Map();
+    const entries = t.entries.map((e) => {
+        const key = newKey();
+        keys.set(e.id, key);
+        return {
+            key,
+            name: e.name,
+            team_name: e.team_name ?? '',
+            result: e.result ?? '',
+            tags: [...e.tags],
+        };
+    });
 
     return {
         title: t.title,
@@ -226,11 +271,12 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
         result_label: t.result_label ?? '',
         team_name: t.team_name ?? '',
         roster: t.roster.join('\n'),
+        entries,
         summary: t.summary ?? '',
         is_public: t.is_public,
         lock_version: t.lock_version,
-        matchups: t.matchups.map(matchupFromModel),
-        team_ties: t.team_ties.map(teamTieFromModel),
+        matchups: t.matchups.map((m) => matchupFromModel(m, keys)),
+        team_ties: t.team_ties.map((tie) => teamTieFromModel(tie, keys)),
     };
 }
 
@@ -257,6 +303,7 @@ function gameScoresPayload(rows: GameRow[]): number[][] {
 function matchupPayload(m: MatchupForm) {
     return {
         rubber_no: m.rubber_no,
+        entry_key: m.entry_key,
         format: m.format,
         stage: emptyToNull(m.stage),
         involves_owner: m.involves_owner,
@@ -296,11 +343,26 @@ export function toPayload(data: TournamentFormData) {
         result_label: emptyToNull(data.result_label),
         team_name: emptyToNull(data.team_name),
         roster: splitRoster(data.roster),
+        // 整列空白的項目略過；有填其他欄位但沒填名稱的，送出讓後端提示
+        entries: data.entries
+            .filter(
+                (e) =>
+                    [e.name, e.team_name, e.result].some((v) => v.trim()) ||
+                    e.tags.length,
+            )
+            .map((e) => ({
+                key: e.key,
+                name: e.name.trim(),
+                team_name: emptyToNull(e.team_name),
+                result: emptyToNull(e.result),
+                tags: e.tags,
+            })),
         summary: emptyToNull(data.summary),
         is_public: data.is_public,
         lock_version: data.lock_version,
         matchups: data.matchups.map(matchupPayload),
         team_ties: data.team_ties.map((t) => ({
+            entry_key: t.entry_key,
             opponent_team: t.opponent_team.trim(),
             stage: emptyToNull(t.stage),
             points_manual: t.points_manual,
@@ -310,6 +372,30 @@ export function toPayload(data: TournamentFormData) {
             rubbers: t.rubbers.map(matchupPayload),
         })),
     };
+}
+
+export const ENTRY_SUGGESTIONS = [
+    '大專男單',
+    '大專女單',
+    '大專男雙',
+    '大專女雙',
+    '大專混雙',
+    '大專男團',
+    '大專女團',
+    '社會單打',
+    '社會雙打',
+    '社會團體',
+    '校友團體',
+];
+
+/** 列表上的標題：有參賽項目就接在後面，例如「個人對戰 1 · 大專男單」 */
+export function withEntry(
+    title: string,
+    entries: EntryForm[],
+    key: number | null,
+): string {
+    const name = entries.find((e) => e.key === key)?.name.trim();
+    return name ? `${title} · ${name}` : title;
 }
 
 export const STAGE_SUGGESTIONS = [

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import type { InertiaForm } from '@inertiajs/vue3';
-import { ChevronsDownUp, ChevronsUpDown, Plus, Users, User } from '@lucide/vue';
+import {
+    ChevronsDownUp,
+    ChevronsUpDown,
+    Plus,
+    Trash2,
+    Users,
+    User,
+} from '@lucide/vue';
 import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,12 +16,16 @@ import { Spinner } from '@/components/ui/spinner';
 import type { FormOptions } from '@/types';
 import { computed, ref } from 'vue';
 import MatchupFields from './MatchupFields.vue';
+import TagInput from './TagInput.vue';
 import TeamTieFields from './TeamTieFields.vue';
 import {
     RESULT_SUGGESTIONS,
     STAGE_SUGGESTIONS,
+    ENTRY_SUGGESTIONS,
+    blankEntry,
     blankMatchup,
     blankTeamTie,
+    withEntry,
     splitRoster,
     type TournamentFormData,
 } from './types';
@@ -52,12 +63,25 @@ const teamTieList = ref<HTMLElement | null>(null);
 useSortableList(matchupList, () => props.form.matchups);
 useSortableList(teamTieList, () => props.form.team_ties);
 
+// 新增時沿用上一筆的參賽項目，連續記同一項目不用重選
 function addMatchup() {
-    props.form.matchups.push(blankMatchup());
+    const last = props.form.matchups.at(-1);
+    props.form.matchups.push(blankMatchup(1, last?.entry_key ?? null));
 }
 
 function addTeamTie() {
-    props.form.team_ties.push(blankTeamTie());
+    const last = props.form.team_ties.at(-1);
+    props.form.team_ties.push(blankTeamTie(last?.entry_key ?? null));
+}
+
+/** 刪掉參賽項目時，原本掛在它底下的對戰改成不指定項目 */
+function removeEntry(index: number) {
+    const [removed] = props.form.entries.splice(index, 1);
+    for (const item of [...props.form.matchups, ...props.form.team_ties]) {
+        if (item.entry_key === removed.key) {
+            item.entry_key = null;
+        }
+    }
 }
 
 function setAllExpanded(expanded: boolean) {
@@ -75,6 +99,9 @@ function setAllExpanded(expanded: boolean) {
 
 <template>
     <form class="space-y-8" @submit.prevent="emit('submit')">
+        <datalist id="entry-suggestions">
+            <option v-for="s in ENTRY_SUGGESTIONS" :key="s" :value="s" />
+        </datalist>
         <datalist id="stage-suggestions">
             <option v-for="s in STAGE_SUGGESTIONS" :key="s" :value="s" />
         </datalist>
@@ -162,6 +189,81 @@ function setAllExpanded(expanded: boolean) {
                 <InputError :message="form.errors.category" />
             </div>
 
+            <div class="grid gap-2">
+                <Label>參賽項目（同一場打多個組別時填）</Label>
+                <p class="text-sm text-muted-foreground">
+                    每個組別一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／要畢業了沒／亞軍」。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑。只打一個組別可以不填，用上面的「最終成績」就好。
+                </p>
+                <div
+                    v-for="(entry, index) in form.entries"
+                    :key="entry.key"
+                    class="space-y-2 rounded-lg border p-3"
+                >
+                    <div
+                        class="grid grid-cols-[1fr_auto] gap-2 sm:grid-cols-[10rem_1fr_9rem_auto]"
+                    >
+                        <Input
+                            v-model="entry.name"
+                            list="entry-suggestions"
+                            maxlength="30"
+                            placeholder="項目，例如：大專男團"
+                            :aria-label="`第 ${index + 1} 個參賽項目名稱`"
+                        />
+                        <Input
+                            v-model="entry.team_name"
+                            maxlength="100"
+                            placeholder="隊名（選填）"
+                            aria-label="項目隊名"
+                            class="order-3 col-span-2 sm:order-none sm:col-span-1"
+                        />
+                        <Input
+                            v-model="entry.result"
+                            list="result-suggestions"
+                            maxlength="50"
+                            placeholder="成績，例如：冠軍"
+                            aria-label="項目成績"
+                            class="order-4 col-span-2 sm:order-none sm:col-span-1"
+                        />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            class="order-2 text-muted-foreground hover:text-destructive sm:order-none"
+                            aria-label="移除這個參賽項目"
+                            @click="removeEntry(index)"
+                            ><Trash2
+                        /></Button>
+                    </div>
+                    <TagInput
+                        v-model="entry.tags"
+                        :library="tagLibrary"
+                        :label="`第 ${index + 1} 個參賽項目的標籤`"
+                    />
+                    <InputError
+                        :message="
+                            form.errors[`entries.${index}.name`] ??
+                            form.errors[`entries.${index}.team_name`] ??
+                            form.errors[`entries.${index}.result`] ??
+                            form.errors[`entries.${index}.tags`] ??
+                            Object.entries(form.errors).find(([k]) =>
+                                k.startsWith(`entries.${index}.tags.`),
+                            )?.[1]
+                        "
+                    />
+                </div>
+                <InputError :message="form.errors.entries" />
+                <div>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        @click="form.entries.push(blankEntry())"
+                    >
+                        <Plus /> 新增參賽項目
+                    </Button>
+                </div>
+            </div>
+
             <div
                 v-if="form.category === 'team' || form.team_ties.length"
                 class="grid gap-2"
@@ -245,7 +347,14 @@ function setAllExpanded(expanded: boolean) {
                     v-for="(matchup, index) in form.matchups"
                     :key="matchup.key"
                     v-model="form.matchups[index]"
-                    :title="`個人對戰 ${index + 1}`"
+                    :title="
+                        withEntry(
+                            `個人對戰 ${index + 1}`,
+                            form.entries,
+                            matchup.entry_key,
+                        )
+                    "
+                    :entries="form.entries"
                     :formats="formats"
                     :play-styles="playStyles"
                     :errors="form.errors"
@@ -259,7 +368,14 @@ function setAllExpanded(expanded: boolean) {
                     v-for="(tie, index) in form.team_ties"
                     :key="tie.key"
                     v-model="form.team_ties[index]"
-                    :title="`團體對決 ${index + 1}`"
+                    :title="
+                        withEntry(
+                            `團體對決 ${index + 1}`,
+                            form.entries,
+                            tie.entry_key,
+                        )
+                    "
+                    :entries="form.entries"
                     :formats="formats"
                     :play-styles="playStyles"
                     :errors="form.errors"

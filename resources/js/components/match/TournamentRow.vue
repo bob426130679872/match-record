@@ -3,6 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { ChevronRight, Lock } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
+import { entryTeamNames, resultBadges } from '@/lib/entries';
 import { formatDateRange } from '@/lib/format';
 import type { TournamentCard } from '@/types';
 import RecordSplit from './RecordSplit.vue';
@@ -28,9 +29,12 @@ defineProps<{
                     aria-label="私人"
                 />
                 <span class="font-medium">{{ tournament.title }}</span>
-                <Badge v-if="tournament.result_label" class="font-normal">{{
-                    tournament.result_label
-                }}</Badge>
+                <Badge
+                    v-for="badge in resultBadges(tournament)"
+                    :key="badge"
+                    class="font-normal"
+                    >{{ badge }}</Badge
+                >
             </div>
             <div
                 class="mt-0.5 flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground"
@@ -42,6 +46,11 @@ defineProps<{
                 <span v-if="tournament.venue">{{ tournament.venue }}</span>
                 <span v-if="tournament.team_name"
                     >隊名：{{ tournament.team_name }}</span
+                >
+                <span
+                    v-for="team in entryTeamNames(tournament.entries)"
+                    :key="team"
+                    >{{ team }}</span
                 >
                 <span v-if="showAuthor && tournament.user"
                     >@{{ tournament.user.username }}</span

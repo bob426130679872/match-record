@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Models\Photo;
 use App\Models\Tournament;
 use App\Models\TournamentDocument;
+use App\Models\TournamentEntry;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -59,6 +60,9 @@ class TournamentResource extends JsonResource
             'result_label' => $this->result_label,
             'team_name' => $this->team_name,
             'roster' => $this->roster ?? [],
+            'entries' => $this->whenLoaded('entries', fn () => array_values(
+                $this->entries->map(fn (TournamentEntry $entry) => $entry->toPayload())->all(),
+            ), []),
             'is_public' => $this->is_public,
             'cover_thumb_url' => $cover?->thumbUrl(),
             'cover_url' => $cover?->url(),

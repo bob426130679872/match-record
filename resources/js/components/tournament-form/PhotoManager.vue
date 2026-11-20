@@ -2,6 +2,7 @@
 import { router } from '@inertiajs/vue3';
 import { ArrowLeft, ArrowRight, ImagePlus, Star, Trash2 } from '@lucide/vue';
 import { ref } from 'vue';
+import PhotoViewer from '@/components/PhotoViewer.vue';
 import { Button } from '@/components/ui/button';
 import {
     destroy,
@@ -26,6 +27,7 @@ const dragging = ref(false);
 const queue = ref<{ name: string; progress: number; error?: string }[]>([]);
 const uploading = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
+const viewing = ref<number | null>(null);
 
 function uploadOne(file: File, index: number): Promise<void> {
     return new Promise((resolve) => {
@@ -189,14 +191,21 @@ function move(index: number, offset: number) {
                 class="overflow-hidden rounded-lg border bg-card"
             >
                 <div class="relative aspect-square bg-muted">
-                    <img
-                        :src="photo.thumb_url"
-                        alt=""
-                        class="size-full object-cover"
-                    />
+                    <button
+                        type="button"
+                        class="block size-full cursor-zoom-in"
+                        :aria-label="`放大檢視第 ${index + 1} 張照片`"
+                        @click="viewing = index"
+                    >
+                        <img
+                            :src="photo.thumb_url"
+                            alt=""
+                            class="size-full object-cover"
+                        />
+                    </button>
                     <span
                         v-if="photo.id === coverPhotoId"
-                        class="absolute top-2 left-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white"
+                        class="pointer-events-none absolute top-2 left-2 rounded-full bg-amber-500 px-2 py-0.5 text-xs font-medium text-white"
                         >封面</span
                     >
                 </div>
@@ -265,5 +274,10 @@ function move(index: number, offset: number) {
                 </div>
             </div>
         </div>
+        <PhotoViewer
+            v-model="viewing"
+            :photos="photos"
+            fallback-title="賽事照片"
+        />
     </section>
 </template>

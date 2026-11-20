@@ -8,16 +8,18 @@ import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
 import DragHandle from './DragHandle.vue';
 import GameScoresInput from './GameScoresInput.vue';
+import EntrySelect from './EntrySelect.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
 import PlayStyleTags from './PlayStyleTags.vue';
 import ResultInput from './ResultInput.vue';
-import { type MatchupForm } from './types';
+import { type MatchupForm, type EntryForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useTournamentOwner } from './useTournamentOwner';
 
 /** 個人賽的一場（團體賽各點用 RubberRow） */
 const props = defineProps<{
+    entries: EntryForm[];
     title: string;
     formats: Option[];
     playStyles: Option[];
@@ -80,6 +82,16 @@ const hasError = useExpandOnError(
                     <ChevronUp /> 收合
                 </Button>
             </div>
+        </div>
+
+        <div v-if="entries.length" class="grid gap-2 sm:w-1/2 sm:pr-2">
+            <Label :for="id('entry_key')">參賽項目</Label>
+            <EntrySelect
+                :id="id('entry_key')"
+                v-model="matchup.entry_key"
+                :entries="entries"
+            />
+            <InputError :message="error('entry_key')" />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">

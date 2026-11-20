@@ -327,3 +327,96 @@ test('a roster is saved without blanks or duplicates and can be cleared', functi
 
     expect($tournament->fresh()->roster)->toBeNull();
 });
+
+test('entries keep their own team, result and tags, and matches belong to them', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'category' => 'team',
+        'entries' => [
+            ['key' => 7, 'name' => ' 大專男單 ', 'team_name' => null, 'result' => '季軍', 'tags' => ['大專', '單打', '大專']],
+            ['key' => 9, 'name' => '社會團體', 'team_name' => ' 要畢業了沒 ', 'result' => '亞軍', 'tags' => ['社會', ' 團體 ']],
+        ],
+        'matchups' => [
+            TournamentPayload::match(['entry_key' => 7]),
+            TournamentPayload::match(['entry_key' => null, 'opponent_name' => '李大華']),
+        ],
+        'team_ties' => [[
+            'entry_key' => 9,
+            'opponent_team' => '內湖高工',
+            'stage' => '決賽',
+            'points_manual' => false,
+            'our_points' => null,
+            'their_points' => null,
+            'notes' => null,
+            'rubbers' => [TournamentPayload::rubber(1)],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $tournament = Tournament::sole();
+    [$singles, $team] = $tournament->entries()->with('tags')->get();
+
+    expect([$singles->name, $singles->team_name, $singles->result])->toBe(['大專男單', null, '季軍'])
+        ->and($singles->tags->pluck('name')->all())->toBe(['單打', '大專'])
+        ->and([$team->team_name, $team->tags->pluck('name')->all()])->toBe(['要畢業了沒', ['團體', '社會']])
+        ->and(Matchup::whereNull('team_tie_id')->orderBy('sort_order')->pluck('tournament_entry_id')->all())->toBe([$singles->id, null])
+        ->and(TeamTie::sole()->tournament_entry_id)->toBe($team->id)
+        ->and(TeamTie::sole()->rubbers()->sole()->tournament_entry_id)->toBe($team->id)
+        ->and($user->tags()->pluck('name')->all())->toBe(['單打', '團體', '大專', '社會']);
+
+    $this->get(route('tournaments.show', [$user->username, $tournament]))
+        ->assertInertia(fn ($page) => $page
+            ->where('tournament.entries.1.team_name', '要畢業了沒')
+            ->where('tournament.entries.0.tags', ['單打', '大專'])
+            ->where('tournament.matchups.0.entry_id', $singles->id)
+            ->where('tournament.team_ties.0.entry_id', $team->id));
+});
+
+test('tags stay in the owner\'s library after entries are removed and are offered in the form', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'entries' => [['key' => 1, 'name' => '社會單打', 'team_name' => null, 'result' => null, 'tags' => ['社會']]],
+    ]))->assertSessionHasNoErrors();
+
+    $tournament = Tournament::sole();
+    $this->actingAs($user)->put(route('tournaments.update', $tournament), TournamentPayload::make([
+        'entries' => [],
+        'lock_version' => $tournament->lock_version,
+    ]))->assertSessionHasNoErrors();
+
+    expect($tournament->entries()->count())->toBe(0);
+
+    $this->actingAs($user)->get(route('tournaments.create'))
+        ->assertInertia(fn ($page) => $page->where('tagLibrary', ['社會']));
+});
+
+test('a collaborator adds tags to the owner\'s library', function () {
+    $owner = User::factory()->create();
+    $helper = User::factory()->create();
+    $tournament = Tournament::factory()->for($owner)->create();
+    $tournament->collaborators()->attach($helper);
+
+    $this->actingAs($helper)->put(route('tournaments.update', $tournament), TournamentPayload::make([
+        'entries' => [['key' => 1, 'name' => '大專男團', 'team_name' => '台灣大學A', 'result' => '冠軍', 'tags' => ['學生時期']]],
+        'lock_version' => $tournament->lock_version,
+    ]))->assertSessionHasNoErrors();
+
+    expect($owner->tags()->pluck('name')->all())->toBe(['學生時期'])
+        ->and($helper->tags()->count())->toBe(0);
+});
+
+test('entries are validated and matches must point to an existing entry', function (array $overrides, string $errorKey) {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make($overrides))
+        ->assertSessionHasErrors($errorKey);
+})->with([
+    'missing name' => [['entries' => [['key' => 1, 'name' => '', 'team_name' => '台灣大學A', 'result' => null, 'tags' => []]]], 'entries.0.name'],
+    'tag too long' => [['entries' => [['key' => 1, 'name' => '大專男單', 'team_name' => null, 'result' => null, 'tags' => [str_repeat('標', 31)]]]], 'entries.0.tags.0'],
+    'duplicate keys' => [['entries' => [
+        ['key' => 1, 'name' => 'A', 'team_name' => null, 'result' => null, 'tags' => []],
+        ['key' => 1, 'name' => 'B', 'team_name' => null, 'result' => null, 'tags' => []],
+    ]], 'entries'],
+    'unknown entry' => [['matchups' => [TournamentPayload::match(['entry_key' => 5])]], 'matchups.0.entry_key'],
+]);

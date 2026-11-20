@@ -125,6 +125,12 @@ export function applyListState(
                     t.result_label,
                     t.team_name,
                     ...t.roster,
+                    ...t.entries.flatMap((e) => [
+                        e.name,
+                        e.team_name,
+                        e.result,
+                        ...e.tags,
+                    ]),
                 ]
                     .filter(Boolean)
                     .join(' ')

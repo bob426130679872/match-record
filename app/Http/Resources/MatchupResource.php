@@ -20,6 +20,7 @@ class MatchupResource extends JsonResource
         return [
             'id' => $this->id,
             'rubber_no' => $this->rubber_no,
+            'entry_id' => $this->tournament_entry_id,
             'format' => $this->format->value,
             'format_label' => $this->format->label(),
             'stage' => $this->stage,

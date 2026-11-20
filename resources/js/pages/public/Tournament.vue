@@ -12,15 +12,22 @@ import {
 } from '@lucide/vue';
 import { computed, ref } from 'vue';
 import MatchupView from '@/components/match/MatchupView.vue';
+import PhotoViewer from '@/components/PhotoViewer.vue';
 import RecordSplit from '@/components/match/RecordSplit.vue';
 import TeamTieView from '@/components/match/TeamTieView.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { entryTeamNames, resultBadges } from '@/lib/entries';
 import { formatDateRange, formatFileSize } from '@/lib/format';
 import { show as playerShow } from '@/routes/players';
 import { edit } from '@/routes/tournaments';
-import type { Photo, PlayerSummary, TournamentDetail } from '@/types';
+import type {
+    Matchup,
+    PlayerSummary,
+    TeamTie,
+    TournamentDetail,
+    TournamentEntry,
+} from '@/types';
 
 const props = defineProps<{
     player: PlayerSummary;
@@ -42,7 +49,46 @@ const record = computed(() => {
     return { singles: count('singles'), doubles: count('doubles') };
 });
 
-const viewing = ref<Photo | null>(null);
+/**
+ * 依參賽項目分段，照項目的順序；沒指定項目的對戰放在最後一段。
+ * 沒有任何項目時只有一段，畫面跟以前一樣。
+ */
+const sections = computed(() => {
+    const list: {
+        key: string;
+        entry: TournamentEntry | null;
+        matchups: Matchup[];
+        ties: TeamTie[];
+    }[] = props.tournament.entries.map((entry) => ({
+        key: `e${entry.id}`,
+        entry,
+        matchups: props.tournament.matchups.filter(
+            (m) => m.entry_id === entry.id,
+        ),
+        ties: props.tournament.team_ties.filter((t) => t.entry_id === entry.id),
+    }));
+    const ids = new Set(props.tournament.entries.map((e) => e.id));
+    list.push({
+        key: 'none',
+        entry: null,
+        matchups: props.tournament.matchups.filter(
+            (m) => m.entry_id === null || !ids.has(m.entry_id),
+        ),
+        ties: props.tournament.team_ties.filter(
+            (t) => t.entry_id === null || !ids.has(t.entry_id),
+        ),
+    });
+    return list.filter(
+        (section) =>
+            section.entry !== null ||
+            section.matchups.length ||
+            section.ties.length,
+    );
+});
+
+const grouped = computed(() => props.tournament.entries.length > 0);
+
+const viewing = ref<number | null>(null);
 </script>
 
 <template>
@@ -70,8 +116,8 @@ const viewing = ref<Photo | null>(null);
         <div class="min-w-0 flex-1 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
                 <Badge variant="outline">{{ tournament.category_label }}</Badge>
-                <Badge v-if="tournament.result_label">{{
-                    tournament.result_label
+                <Badge v-for="badge in resultBadges(tournament)" :key="badge">{{
+                    badge
                 }}</Badge>
                 <Badge v-if="!tournament.is_public" variant="secondary"
                     ><Lock /> 私人，只有你看得到</Badge
@@ -103,6 +149,12 @@ const viewing = ref<Photo | null>(null);
                         tournament.team_name
                     }}</span
                 >
+                <span
+                    v-for="team in entryTeamNames(tournament.entries)"
+                    :key="team"
+                    class="inline-flex items-center gap-1"
+                    ><Users class="size-4" />{{ team }}</span
+                >
             </div>
             <p
                 v-if="tournament.roster.length"
@@ -131,28 +183,73 @@ const viewing = ref<Photo | null>(null);
         />
     </section>
 
-    <section v-if="tournament.matchups.length" class="mt-8">
-        <h2 class="mb-3 text-lg font-semibold">對戰紀錄</h2>
-        <div class="divide-y rounded-xl border bg-card">
+    <section
+        v-for="section in sections"
+        :key="section.key"
+        class="mt-8 space-y-4"
+    >
+        <div v-if="grouped" class="space-y-1">
+            <h2 class="flex flex-wrap items-center gap-2 text-lg font-semibold">
+                {{ section.entry?.name ?? '其他對戰' }}
+                <Badge v-if="section.entry?.result">{{
+                    section.entry.result
+                }}</Badge>
+            </h2>
             <div
-                v-for="matchup in tournament.matchups"
-                :key="matchup.id"
-                class="px-4 py-3"
+                v-if="section.entry"
+                class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground"
             >
-                <MatchupView :matchup="matchup" :owner-name="player.name" />
+                <span
+                    v-if="section.entry.team_name"
+                    class="inline-flex items-center gap-1"
+                    ><Users class="size-4" />{{ section.entry.team_name }}</span
+                >
+                <span
+                    v-for="tag in section.entry.tags"
+                    :key="tag"
+                    class="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground"
+                    >#{{ tag }}</span
+                >
             </div>
         </div>
-    </section>
-
-    <section v-if="tournament.team_ties.length" class="mt-8">
-        <h2 class="mb-3 text-lg font-semibold">團體對決</h2>
-        <div class="space-y-4">
-            <TeamTieView
-                v-for="tie in tournament.team_ties"
-                :key="tie.id"
-                :tie="tie"
-                :owner-name="player.name"
-            />
+        <div v-if="section.matchups.length">
+            <h3
+                :class="
+                    grouped
+                        ? 'mb-2 text-sm font-medium text-muted-foreground'
+                        : 'mb-3 text-lg font-semibold'
+                "
+            >
+                對戰紀錄
+            </h3>
+            <div class="divide-y rounded-xl border bg-card">
+                <div
+                    v-for="matchup in section.matchups"
+                    :key="matchup.id"
+                    class="px-4 py-3"
+                >
+                    <MatchupView :matchup="matchup" :owner-name="player.name" />
+                </div>
+            </div>
+        </div>
+        <div v-if="section.ties.length">
+            <h3
+                :class="
+                    grouped
+                        ? 'mb-2 text-sm font-medium text-muted-foreground'
+                        : 'mb-3 text-lg font-semibold'
+                "
+            >
+                團體對決
+            </h3>
+            <div class="space-y-4">
+                <TeamTieView
+                    v-for="tie in section.ties"
+                    :key="tie.id"
+                    :tie="tie"
+                    :owner-name="player.name"
+                />
+            </div>
         </div>
     </section>
 
@@ -160,11 +257,11 @@ const viewing = ref<Photo | null>(null);
         <h2 class="mb-3 text-lg font-semibold">賽事相簿</h2>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
             <button
-                v-for="photo in tournament.photos"
+                v-for="(photo, index) in tournament.photos"
                 :key="photo.id"
                 type="button"
                 class="group relative aspect-square overflow-hidden rounded-lg bg-muted"
-                @click="viewing = photo"
+                @click="viewing = index"
             >
                 <img
                     :src="photo.thumb_url"
@@ -208,23 +305,9 @@ const viewing = ref<Photo | null>(null);
         </ul>
     </section>
 
-    <Dialog
-        :open="viewing !== null"
-        @update:open="(open) => !open && (viewing = null)"
-    >
-        <DialogContent class="max-w-4xl p-2 sm:max-w-4xl">
-            <DialogTitle class="sr-only">{{
-                viewing?.caption ?? tournament.title
-            }}</DialogTitle>
-            <img
-                v-if="viewing"
-                :src="viewing.url"
-                :alt="viewing.caption ?? tournament.title"
-                class="max-h-[80vh] w-full rounded object-contain"
-            />
-            <p v-if="viewing?.caption" class="px-2 pb-1 text-sm">
-                {{ viewing.caption }}
-            </p>
-        </DialogContent>
-    </Dialog>
+    <PhotoViewer
+        v-model="viewing"
+        :photos="tournament.photos"
+        :fallback-title="tournament.title"
+    />
 </template>

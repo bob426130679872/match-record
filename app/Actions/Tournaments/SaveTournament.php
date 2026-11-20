@@ -50,12 +50,16 @@ class SaveTournament
 
             $tournament->allMatchups()->delete();
             $tournament->teamTies()->delete();
+            $tournament->entries()->delete();
+
+            $entryIds = $this->createEntries($tournament, $data['entries'] ?? []);
 
             /** @var list<array<string, mixed>> $matchups */
             $matchups = $data['matchups'];
             foreach ($matchups as $index => $match) {
                 $tournament->allMatchups()->create([
                     ...$this->matchAttributes($match),
+                    'tournament_entry_id' => self::entryId($entryIds, $match),
                     'involves_owner' => true,
                     'sort_order' => $index,
                 ]);
@@ -64,7 +68,7 @@ class SaveTournament
             /** @var list<array<string, mixed>> $ties */
             $ties = $data['team_ties'];
             foreach ($ties as $index => $tieData) {
-                $this->createTeamTie($tournament, $tieData, $index);
+                $this->createTeamTie($tournament, $tieData, $index, self::entryId($entryIds, $tieData));
             }
 
             return $tournament;
@@ -89,13 +93,14 @@ class SaveTournament
     /**
      * @param  array<string, mixed>  $data
      */
-    private function createTeamTie(Tournament $tournament, array $data, int $sortOrder): void
+    private function createTeamTie(Tournament $tournament, array $data, int $sortOrder, ?int $entryId): void
     {
         /** @var list<array<string, mixed>> $rubbers */
         $rubbers = $data['rubbers'];
         $manual = (bool) $data['points_manual'];
 
         $tie = $tournament->teamTies()->create([
+            'tournament_entry_id' => $entryId,
             'opponent_team' => $data['opponent_team'],
             'stage' => $data['stage'] ?? null,
             'points_manual' => $manual,
@@ -109,11 +114,64 @@ class SaveTournament
             $tournament->allMatchups()->create([
                 ...$this->matchAttributes($rubber),
                 'team_tie_id' => $tie->id,
+                // 各點跟著所屬團體對決的參賽項目，統計時才能依項目或標籤篩選
+                'tournament_entry_id' => $entryId,
                 'rubber_no' => $rubber['rubber_no'],
                 'involves_owner' => (bool) $rubber['involves_owner'],
                 'sort_order' => $index,
             ]);
         }
+    }
+
+    /**
+     * 建立參賽項目並掛上標籤；標籤記在賽事擁有者的標籤庫，沒有的就新增。
+     *
+     * @param  list<array<string, mixed>>  $entries
+     * @return array<int, int> 表單 key => 項目 id
+     */
+    private function createEntries(Tournament $tournament, array $entries): array
+    {
+        $ids = [];
+
+        foreach ($entries as $index => $data) {
+            $entry = $tournament->entries()->create([
+                'name' => trim((string) $data['name']),
+                'team_name' => self::text($data['team_name'] ?? null),
+                'result' => self::text($data['result'] ?? null),
+                'sort_order' => $index,
+            ]);
+
+            /** @var list<string> $names */
+            $names = $data['tags'] ?? [];
+            $names = array_values(array_unique(array_filter(array_map('trim', $names), fn (string $n) => $n !== '')));
+            $tagIds = array_map(
+                fn (string $name) => $tournament->user->tags()->firstOrCreate(['name' => $name])->id,
+                $names,
+            );
+            $entry->tags()->sync($tagIds);
+
+            $ids[(int) $data['key']] = $entry->id;
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param  array<int, int>  $entryIds
+     * @param  array<string, mixed>  $item
+     */
+    private static function entryId(array $entryIds, array $item): ?int
+    {
+        $key = $item['entry_key'] ?? null;
+
+        return $key === null ? null : ($entryIds[(int) $key] ?? null);
+    }
+
+    private static function text(mixed $value): ?string
+    {
+        $value = trim((string) $value);
+
+        return $value === '' ? null : $value;
     }
 
     /**

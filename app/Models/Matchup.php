@@ -16,6 +16,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $tournament_id
  * @property int|null $team_tie_id
+ * @property int|null $tournament_entry_id 所屬參賽項目；團體賽的點跟著團體對決
  * @property int|null $rubber_no
  * @property MatchFormat $format
  * @property string|null $stage
@@ -33,7 +34,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable([
-    'team_tie_id', 'rubber_no', 'format', 'stage', 'involves_owner', 'teammates', 'opponent_name',
+    'team_tie_id', 'tournament_entry_id', 'rubber_no', 'format', 'stage', 'involves_owner', 'teammates', 'opponent_name',
     'play_styles', 'our_games', 'their_games', 'won', 'game_scores', 'notes', 'sort_order',
 ])]
 class Matchup extends Model

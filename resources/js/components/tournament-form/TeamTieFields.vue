@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Option } from '@/types';
 import DragHandle from './DragHandle.vue';
+import EntrySelect from './EntrySelect.vue';
 import RubberRow from './RubberRow.vue';
 import ScoreInput from './ScoreInput.vue';
 import {
@@ -16,11 +17,13 @@ import {
     matchWon,
     type MatchupForm,
     type TeamTieForm,
+    type EntryForm,
 } from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useSortableList } from './useSortableList';
 
 const props = defineProps<{
+    entries: EntryForm[];
     title: string;
     formats: Option[];
     playStyles: Option[];
@@ -224,6 +227,16 @@ function setRubberCount(count: number | null) {
                     <ChevronUp /> 收合
                 </Button>
             </div>
+        </div>
+
+        <div v-if="entries.length" class="grid gap-2 sm:w-1/2 sm:pr-2">
+            <Label :for="id('entry_key')">參賽項目</Label>
+            <EntrySelect
+                :id="id('entry_key')"
+                v-model="tie.entry_key"
+                :entries="entries"
+            />
+            <InputError :message="error('entry_key')" />
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">

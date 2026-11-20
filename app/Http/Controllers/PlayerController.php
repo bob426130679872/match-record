@@ -33,7 +33,7 @@ class PlayerController extends Controller
         ];
 
         $tournaments = PlayerStats::withRecord($user->tournaments()->public()->getQuery())
-            ->with(['coverPhoto'])
+            ->with(['coverPhoto', 'entries.tags'])
             ->when($filters['year'], fn (Builder $q, int $year) => $q->whereYear('starts_on', $year))
             ->when($filters['category'], fn (Builder $q, string $category) => $q->where('category', $category))
             ->when($filters['q'], fn (Builder $q, string $keyword) => $q->where(fn (Builder $q) => $q

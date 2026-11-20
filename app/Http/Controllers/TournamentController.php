@@ -35,9 +35,12 @@ class TournamentController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
-        return Inertia::render('tournaments/Create', $this->formOptions());
+        /** @var User $user */
+        $user = $request->user();
+
+        return Inertia::render('tournaments/Create', $this->formOptions($user));
     }
 
     public function store(TournamentRequest $request, SaveTournament $save): RedirectResponse
@@ -60,7 +63,8 @@ class TournamentController extends Controller
         $tournament->load(['user', 'collaborators']);
 
         return Inertia::render('tournaments/Edit', [
-            ...$this->formOptions(),
+            // 共編者編輯時，標籤記在賽事擁有者的標籤庫
+            ...$this->formOptions($tournament->user),
             'tournament' => (new TournamentResource($tournament))->detailed()->resolve($request),
             'owner' => $this->playerPayload($tournament->user),
             'collaborators' => $tournament->collaborators->map(fn (User $user) => $this->playerPayload($user))->all(),
@@ -93,7 +97,7 @@ class TournamentController extends Controller
 
     private function loadDetail(Tournament $tournament): void
     {
-        $tournament->load(['matchups', 'teamTies.rubbers', 'photos', 'coverPhoto', 'documents']);
+        $tournament->load(['matchups', 'teamTies.rubbers', 'entries.tags', 'photos', 'coverPhoto', 'documents']);
     }
 
     /**
@@ -107,9 +111,10 @@ class TournamentController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function formOptions(): array
+    private function formOptions(User $owner): array
     {
         return [
+            'tagLibrary' => array_values($owner->tags()->pluck('name')->all()),
             'categories' => TournamentCategory::options(),
             'formats' => MatchFormat::options(),
             'playStyles' => PlayStyle::options(),

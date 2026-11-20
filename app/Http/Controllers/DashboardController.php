@@ -20,14 +20,14 @@ class DashboardController extends Controller
         $user = $request->user();
 
         $tournaments = PlayerStats::withRecord($user->tournaments()->getQuery())
-            ->with(['coverPhoto'])
+            ->with(['coverPhoto', 'entries.tags'])
             ->orderByDesc('starts_on')
             ->orderByDesc('id')
             ->get();
 
         // 別人開給我共同編輯的賽事（不算進我的戰績）
         $shared = $user->collaboratingTournaments()
-            ->with(['coverPhoto', 'user'])
+            ->with(['coverPhoto', 'user', 'entries.tags'])
             ->orderByDesc('starts_on')
             ->orderByDesc('tournaments.id')
             ->get();

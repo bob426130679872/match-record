@@ -2,9 +2,19 @@ export type Option = { value: string; label: string };
 
 export type MatchFormat = 'singles' | 'doubles';
 
+export type TournamentEntry = {
+    id: number;
+    name: string;
+    team_name: string | null;
+    result: string | null;
+    tags: string[];
+};
+
 export type Matchup = {
     id: number;
     rubber_no: number | null;
+    /** 所屬參賽項目；團體賽的點跟著團體對決 */
+    entry_id: number | null;
     format: MatchFormat;
     format_label: string;
     stage: string | null;
@@ -25,6 +35,7 @@ export type Matchup = {
 
 export type TeamTie = {
     id: number;
+    entry_id: number | null;
     opponent_team: string;
     stage: string | null;
     our_points: number;
@@ -74,6 +85,8 @@ export type TournamentCard = {
     team_name: string | null;
     /** 參賽選手名單 */
     roster: string[];
+    /** 參賽項目（同一場打多個組別時，各自的隊名、成績與標籤） */
+    entries: TournamentEntry[];
     is_public: boolean;
     cover_thumb_url: string | null;
     cover_url: string | null;
@@ -128,6 +141,8 @@ export type StatsOptions = {
 };
 
 export type FormOptions = {
+    /** 賽事擁有者用過的所有標籤 */
+    tagLibrary: string[];
     categories: Option[];
     formats: Option[];
     playStyles: Option[];

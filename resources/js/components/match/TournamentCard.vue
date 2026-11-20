@@ -4,6 +4,7 @@ import { Link } from '@inertiajs/vue3';
 import type { InertiaLinkProps } from '@inertiajs/vue3';
 import { CalendarDays, Lock, MapPin } from '@lucide/vue';
 import { Badge } from '@/components/ui/badge';
+import { resultBadges } from '@/lib/entries';
 import { formatDateRange } from '@/lib/format';
 import type { TournamentCard } from '@/types';
 
@@ -40,11 +41,14 @@ defineProps<{
             >
                 <Lock /> 私人
             </Badge>
-            <Badge
-                v-if="tournament.result_label"
-                class="absolute top-2 right-2"
-                >{{ tournament.result_label }}</Badge
+            <div
+                v-if="resultBadges(tournament).length"
+                class="absolute top-2 right-2 flex max-w-[70%] flex-wrap justify-end gap-1"
             >
+                <Badge v-for="badge in resultBadges(tournament)" :key="badge">{{
+                    badge
+                }}</Badge>
+            </div>
         </div>
         <div class="flex flex-1 flex-col gap-2 p-4">
             <div class="flex items-start justify-between gap-2">

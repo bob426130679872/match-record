@@ -78,6 +78,16 @@ class User extends Authenticatable implements MustVerifyEmail
     ];
 
     /**
+     * 標籤庫：用過的標籤都會留在這裡，之後編輯賽事時可以直接從選單挑。
+     *
+     * @return HasMany<Tag, $this>
+     */
+    public function tags(): HasMany
+    {
+        return $this->hasMany(Tag::class)->orderBy('name');
+    }
+
+    /**
      * @return HasMany<Tournament, $this>
      */
     public function tournaments(): HasMany
