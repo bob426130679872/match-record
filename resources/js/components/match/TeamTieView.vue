@@ -1,14 +1,54 @@
 <script setup lang="ts">
 import { ChevronDown } from '@lucide/vue';
-import { ref } from 'vue';
-import type { TeamTie } from '@/types';
+import { computed, ref } from 'vue';
+import type { Matchup, TeamTie } from '@/types';
 import MatchupView from './MatchupView.vue';
 import WinLossBadge from './WinLossBadge.vue';
 
 /** 團體對決：平常只顯示一列，點開才看到備註與各點 */
-defineProps<{ tie: TeamTie; ownerName: string }>();
+const props = defineProps<{ tie: TeamTie; ownerName: string }>();
 
 const open = ref(false);
+
+const MAX_RUBBERS = 9;
+
+/**
+ * 從第 1 點排到最後一點，中間沒記到的點次補一列「沒有紀錄」。
+ * 最後一點取有記錄的最大點次與總點數（我方＋對方）較大者，例如 3:2 就排到第 5 點。
+ */
+const slots = computed<{ no: number; rubber: Matchup | null }[]>(() => {
+    const byNo = new Map<number, Matchup>();
+    const extra: Matchup[] = [];
+    for (const rubber of props.tie.rubbers) {
+        if (rubber.rubber_no === null || byNo.has(rubber.rubber_no)) {
+            extra.push(rubber);
+        } else {
+            byNo.set(rubber.rubber_no, rubber);
+        }
+    }
+    const last = Math.min(
+        MAX_RUBBERS,
+        Math.max(
+            0,
+            ...byNo.keys(),
+            props.tie.our_points + props.tie.their_points,
+        ),
+    );
+    const list = Array.from({ length: last }, (_, i) => ({
+        no: i + 1,
+        rubber: byNo.get(i + 1) ?? null,
+    }));
+    // 超過 9 點或沒有點次的資料不會發生，保險起見照樣列出
+    for (const [no, rubber] of byNo) {
+        if (no > last) {
+            list.push({ no, rubber });
+        }
+    }
+    return [
+        ...list,
+        ...extra.map((rubber) => ({ no: rubber.rubber_no ?? 0, rubber })),
+    ];
+});
 </script>
 
 <template>
@@ -24,7 +64,7 @@ const open = ref(false);
                 <div class="font-semibold">vs {{ tie.opponent_team }}</div>
                 <div class="text-sm text-muted-foreground">
                     <template v-if="tie.stage">{{ tie.stage }} · </template
-                    >{{ tie.rubbers.length }} 點
+                    >{{ slots.length }} 點
                 </div>
             </div>
             <div class="text-xl font-semibold tabular-nums">
@@ -42,13 +82,26 @@ const open = ref(false);
             >
                 {{ tie.notes }}
             </p>
-            <div v-if="tie.rubbers.length" class="divide-y border-t">
+            <div v-if="slots.length" class="divide-y border-t">
                 <div
-                    v-for="rubber in tie.rubbers"
-                    :key="rubber.id"
+                    v-for="slot in slots"
+                    :key="slot.rubber ? `r${slot.rubber.id}` : `n${slot.no}`"
                     class="px-4 py-3"
                 >
-                    <MatchupView :matchup="rubber" :owner-name="ownerName" />
+                    <MatchupView
+                        v-if="slot.rubber"
+                        :matchup="slot.rubber"
+                        :owner-name="ownerName"
+                    />
+                    <div v-else class="flex items-center gap-3">
+                        <WinLossBadge :won="null" />
+                        <span class="text-sm font-medium text-muted-foreground"
+                            >第 {{ slot.no }} 點</span
+                        >
+                        <span class="text-sm text-muted-foreground"
+                            >沒有紀錄</span
+                        >
+                    </div>
                 </div>
             </div>
         </template>

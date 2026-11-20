@@ -28,6 +28,9 @@ const props = defineProps<{
 
 const rubber = defineModel<MatchupForm>({ required: true });
 
+/** 改點次交給上層處理（和別點撞號時互換） */
+const emit = defineEmits<{ renumber: [number] }>();
+
 const owner = useTournamentOwner();
 const ownerName = computed(() => owner.value.name);
 
@@ -43,7 +46,6 @@ const showDetails = ref(hasDetails());
 
 const detailError = computed(
     () =>
-        error('rubber_no') ??
         error('notes') ??
         Object.keys(props.errors).find(
             (key) =>
@@ -81,7 +83,28 @@ const hasError = useExpandOnError(
         <div class="flex flex-wrap items-end gap-x-4 gap-y-3">
             <div class="flex items-center gap-1 self-center">
                 <DragHandle />
-                <span class="font-semibold">第 {{ rubber.rubber_no }} 點</span>
+                <label class="inline-flex items-center gap-1 font-semibold">
+                    第
+                    <select
+                        :id="id('rubber_no')"
+                        :value="rubber.rubber_no"
+                        aria-label="點次"
+                        class="h-8 rounded-md border bg-background px-1 font-semibold tabular-nums"
+                        @change="
+                            emit(
+                                'renumber',
+                                Number(
+                                    ($event.target as HTMLSelectElement).value,
+                                ),
+                            )
+                        "
+                    >
+                        <option v-for="n in 9" :key="n" :value="n">
+                            {{ n }}
+                        </option>
+                    </select>
+                    點
+                </label>
             </div>
 
             <div class="grid gap-1">
@@ -230,21 +253,9 @@ const hasError = useExpandOnError(
             message="詳細資料有欄位需要修正，請展開檢查。"
         />
 
-        <div v-if="showDetails" class="mt-4 space-y-4 border-t pt-4">
-            <div class="grid gap-2">
-                <Label :for="id('rubber_no')">點次</Label>
-                <select
-                    :id="id('rubber_no')"
-                    v-model.number="rubber.rubber_no"
-                    class="h-9 w-24 rounded-md border bg-background px-2"
-                >
-                    <option v-for="n in 9" :key="n" :value="n">
-                        第 {{ n }} 點
-                    </option>
-                </select>
-                <InputError :message="error('rubber_no')" />
-            </div>
+        <InputError class="mt-2" :message="error('rubber_no')" />
 
+        <div v-if="showDetails" class="mt-4 space-y-4 border-t pt-4">
             <div class="grid gap-2">
                 <Label>對手打法（可複選）</Label>
                 <PlayStyleTags

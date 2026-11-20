@@ -53,7 +53,7 @@ const hasDetails = computed(
                     >{{ matchup.stage }}</span
                 >
                 <span v-if="unrecorded" class="text-sm text-muted-foreground"
-                    >未記錄</span
+                    >沒有紀錄</span
                 >
                 <span v-else class="min-w-0 basis-full sm:basis-auto">
                     <span class="font-medium">

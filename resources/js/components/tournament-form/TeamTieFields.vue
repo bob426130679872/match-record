@@ -14,6 +14,7 @@ import {
     blankMatchup,
     matchHasContent,
     matchWon,
+    type MatchupForm,
     type TeamTieForm,
 } from './types';
 import { useExpandOnError } from './useExpandOnError';
@@ -118,6 +119,18 @@ useSortableList(
         rubbers.forEach((r, i) => (r.rubber_no = numbers[i]));
     },
 );
+
+/** 改成第 n 點；n 已經有別點用了就兩點互換，列表照點次排好 */
+function renumber(rubber: MatchupForm, n: number) {
+    const other = tie.value.rubbers.find(
+        (r) => r !== rubber && r.rubber_no === n,
+    );
+    if (other) {
+        other.rubber_no = rubber.rubber_no;
+    }
+    rubber.rubber_no = n;
+    tie.value.rubbers.sort((a, b) => a.rubber_no - b.rubber_no);
+}
 
 /** 依點數一次補齊或刪掉尾端的點；刪到有填資料的點先確認 */
 function setRubberCount(count: number | null) {
@@ -337,7 +350,8 @@ function setRubberCount(count: number | null) {
                         </option>
                     </select>
                     <span class="text-muted-foreground"
-                        >沒記到的點整點留白會顯示「未記錄」；減少點數會從最後一點刪起；按住左邊的把手可以拖曳調整順序</span
+                        >只記得部分點次時，在每點的「第 N
+                        點」選點次，沒填的點次在賽事頁顯示「沒有紀錄」；減少點數會從最後一點刪起；按住左邊的把手可以拖曳調整順序</span
                     >
                 </div>
                 <InputError :message="error('rubbers')" />
@@ -350,6 +364,7 @@ function setRubberCount(count: number | null) {
                         :play-styles="playStyles"
                         :errors="errors"
                         :error-prefix="`${errorPrefix}.rubbers.${index}`"
+                        @renumber="(n) => renumber(rubber, n)"
                     />
                 </div>
             </template>

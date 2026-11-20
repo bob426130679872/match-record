@@ -17,7 +17,7 @@ const props = defineProps<{
     match: MatchupForm;
     label: string;
     hasError?: boolean;
-    /** 團體賽的點：整點留白會存成「未記錄」 */
+    /** 團體賽的點：整點留白會存成「沒有紀錄」 */
     rubber?: boolean;
 }>();
 
@@ -66,7 +66,7 @@ const hasScore = computed(
             <span
                 v-if="unrecorded"
                 class="shrink-0 text-xs text-muted-foreground"
-                >未記錄</span
+                >沒有紀錄</span
             >
             <span
                 v-else-if="match.score_unknown"
