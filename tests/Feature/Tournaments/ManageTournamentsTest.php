@@ -407,7 +407,7 @@ test('each team tie keeps its own opponent roster', function () {
     $user = User::factory()->create();
     $tie = fn (string $team, array $roster) => [
         'opponent_team' => $team, 'opponent_roster' => $roster, 'stage' => null, 'points_manual' => false,
-        'our_points' => null, 'their_points' => null, 'notes' => null, 'rubbers' => [TournamentPayload::rubber(1)],
+        'our_points' => null, 'their_points' => null, 'notes' => null, 'rubbers' => [TournamentPayload::rubber(1, ['opponent_name' => null])],
     ];
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
@@ -420,6 +420,43 @@ test('each team tie keeps its own opponent roster', function () {
         ->assertInertia(fn ($page) => $page
             ->where('tournament.team_ties.0.opponent_roster', ['甲', '乙'])
             ->where('tournament.team_ties.1.opponent_roster', []));
+});
+
+test('players entered in rubbers are added to the rosters', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'roster' => ['阿明'],
+        'team_ties' => [[
+            'opponent_team' => '郵局', 'opponent_roster' => ['王一'], 'stage' => null, 'points_manual' => false,
+            'our_points' => null, 'their_points' => null, 'notes' => null,
+            'rubbers' => [
+                // 我有出賽的雙打：teammates 是搭檔
+                TournamentPayload::rubber(1, ['format' => 'doubles', 'teammates' => '小華', 'opponent_name' => '王一 / 陳二']),
+                TournamentPayload::rubber(2, ['involves_owner' => false, 'teammates' => '阿明', 'opponent_name' => '林三']),
+                TournamentPayload::rubber(3, ['format' => 'doubles', 'involves_owner' => false, 'teammates' => '大雄 / 小華', 'opponent_name' => null]),
+            ],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    expect(Tournament::sole()->roster)->toBe(['阿明', '小華', '大雄'])
+        ->and(TeamTie::sole()->opponent_roster)->toBe(['王一', '陳二', '林三']);
+});
+
+test('rosters are filled from rubbers even when left empty', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'roster' => [],
+        'team_ties' => [[
+            'opponent_team' => '郵局', 'opponent_roster' => [], 'stage' => null, 'points_manual' => false,
+            'our_points' => null, 'their_points' => null, 'notes' => null,
+            'rubbers' => [TournamentPayload::rubber(1, ['involves_owner' => false, 'teammates' => '阿明', 'opponent_name' => '林三'])],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    expect(Tournament::sole()->roster)->toBe(['阿明'])
+        ->and(TeamTie::sole()->opponent_roster)->toBe(['林三']);
 });
 
 test('opponent roster names are limited in length', function () {

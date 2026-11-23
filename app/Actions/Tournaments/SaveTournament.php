@@ -3,6 +3,7 @@
 namespace App\Actions\Tournaments;
 
 use App\Enums\MatchFormat;
+use App\Http\Requests\TournamentRequest;
 use App\Models\Matchup;
 use App\Models\TeamTie;
 use App\Models\Tournament;
@@ -36,12 +37,20 @@ class SaveTournament
                 $tournament->lock_version++;
             }
 
+            /** @var list<array<string, mixed>> $ties */
+            $ties = $data['team_ties'];
+            // 團體賽各點填到的我方選手也加進參賽選手名單，下次可以直接選
+            $ourPlayers = array_merge(...array_map(
+                fn (array $tie) => self::rubberNames($tie['rubbers'] ?? [], 'teammates'),
+                $ties,
+            ));
+
             $tournament->fill([
                 'title' => $data['title'],
                 'starts_on' => $data['starts_on'],
                 'ends_on' => ($data['ends_on'] ?? null) === $data['starts_on'] ? null : ($data['ends_on'] ?? null),
                 'venue' => $data['venue'] ?? null,
-                'roster' => self::roster($data['roster'] ?? null),
+                'roster' => self::roster([...$data['roster'] ?? [], ...$ourPlayers]),
                 'summary' => $data['summary'] ?? null,
                 'is_public' => (bool) $data['is_public'],
             ]);
@@ -64,8 +73,6 @@ class SaveTournament
                 ]);
             }
 
-            /** @var list<array<string, mixed>> $ties */
-            $ties = $data['team_ties'];
             foreach ($ties as $index => $tieData) {
                 $this->createTeamTie($tournament, $tieData, $index, self::entryId($entryIds, $tieData));
             }
@@ -101,7 +108,8 @@ class SaveTournament
         $tie = $tournament->teamTies()->create([
             'tournament_entry_id' => $entryId,
             'opponent_team' => self::text($data['opponent_team'] ?? null) ?? TeamTie::UNKNOWN_TEAM,
-            'opponent_roster' => self::roster($data['opponent_roster'] ?? null),
+            // 各點填到的對方選手也加進對手名單
+            'opponent_roster' => self::roster([...$data['opponent_roster'] ?? [], ...self::rubberNames($rubbers, 'opponent_name')]),
             'stage' => $data['stage'] ?? null,
             'points_manual' => $manual,
             'our_points' => $manual ? $data['our_points'] : $this->countRubbers($rubbers, won: true),
@@ -279,18 +287,36 @@ class SaveTournament
     }
 
     /**
-     * 名單去掉空白與重複的名字，沒有人就存 null。
+     * 團體賽各點填的選手名字；雙打兩位用「 / 」分隔，拆成兩個人。
      *
-     * @param  list<string|null>|null  $names
+     * @param  list<array<string, mixed>>  $rubbers
+     * @return list<string>
+     */
+    private static function rubberNames(array $rubbers, string $field): array
+    {
+        $names = [];
+        foreach ($rubbers as $rubber) {
+            foreach (explode('/', (string) ($rubber[$field] ?? '')) as $name) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * 名單去掉空白與重複的名字（最多 TournamentRequest::MAX_ROSTER 位），沒有人就存 null。
+     *
+     * @param  array<mixed>|null  $names
      * @return list<string>|null
      */
     private static function roster(?array $names): ?array
     {
         $names = array_values(array_unique(array_filter(
-            array_map(fn (?string $name) => trim((string) $name), $names ?? []),
+            array_map(fn (mixed $name) => is_string($name) ? trim($name) : '', $names ?? []),
             fn (string $name) => $name !== '',
         )));
 
-        return $names === [] ? null : $names;
+        return $names === [] ? null : array_slice($names, 0, TournamentRequest::MAX_ROSTER);
     }
 }
