@@ -7,6 +7,7 @@ use App\Enums\Handedness;
 use App\Enums\MatchFormat;
 use App\Enums\RubberType;
 use App\Models\Tag;
+use App\Models\TournamentEntry;
 use App\Support\MatchScore;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -47,6 +48,7 @@ class TournamentRequest extends FormRequest
             // 每場賽事至少一個參賽項目（組別、隊名、成績都記在項目上）
             'entries' => ['required', 'array', 'min:1', 'max:'.self::MAX_ENTRIES],
             'entries.*.key' => ['required', 'integer'],
+            // 名稱沒填就補「項目不詳」（見 prepareForValidation）
             'entries.*.name' => ['required', 'string', 'max:30'],
             'entries.*.team_name' => ['nullable', 'string', 'max:100'],
             'entries.*.result' => ['nullable', 'string', 'max:50'],
@@ -63,7 +65,8 @@ class TournamentRequest extends FormRequest
             ...$this->matchRules('matchups.*', withOwnerToggle: false),
 
             'team_ties' => ['present', 'array', 'max:'.self::MAX_TEAM_TIES],
-            'team_ties.*.opponent_team' => ['required', 'string', 'max:100'],
+            // 沒填存成「隊名不詳」
+            'team_ties.*.opponent_team' => ['nullable', 'string', 'max:100'],
             'team_ties.*.opponent_roster' => ['nullable', 'array', 'max:'.self::MAX_ROSTER],
             'team_ties.*.opponent_roster.*' => ['nullable', 'string', 'max:50'],
             'team_ties.*.stage' => ['nullable', 'string', 'max:50'],
@@ -78,6 +81,44 @@ class TournamentRequest extends FormRequest
     }
 
     /**
+     * 不記得的部分盡量不擋：參賽項目沒填名稱補「項目不詳」；整個表單沒有項目時補一個，對戰都歸到它。
+     */
+    protected function prepareForValidation(): void
+    {
+        $entries = $this->input('entries');
+        if (! is_array($entries)) {
+            return;
+        }
+
+        $entries = array_map(
+            fn ($entry) => is_array($entry) && blank($entry['name'] ?? null)
+                ? ['name' => TournamentEntry::UNKNOWN_NAME] + $entry
+                : $entry,
+            $entries,
+        );
+
+        if ($entries === []) {
+            $entries = [['key' => 0, 'name' => TournamentEntry::UNKNOWN_NAME]];
+            $this->merge([
+                'matchups' => self::withoutEntryKey($this->input('matchups')),
+                'team_ties' => self::withoutEntryKey($this->input('team_ties')),
+            ]);
+        }
+
+        $this->merge(['entries' => array_values($entries)]);
+    }
+
+    /**
+     * 沒有項目時，對戰原本指向的（空白）項目已不存在，改成不指定，存檔時歸到唯一的項目。
+     */
+    private static function withoutEntryKey(mixed $items): mixed
+    {
+        return is_array($items)
+            ? array_map(fn ($item) => is_array($item) ? ['entry_key' => null] + $item : $item, $items)
+            : $items;
+    }
+
+    /**
      * 個人賽一場與團體賽一點共用的欄位規則。
      *
      * @return array<string, array<mixed>>
@@ -88,8 +129,8 @@ class TournamentRequest extends FormRequest
             "$prefix.format" => ['required', Rule::enum(MatchFormat::class)],
             "$prefix.stage" => ['nullable', 'string', 'max:50'],
             "$prefix.teammates" => ['nullable', 'string', 'max:100'],
-            // 團體賽的點可以只填記得的部分，對手和勝負都可以留白
-            "$prefix.opponent_name" => [$withOwnerToggle ? 'nullable' : 'required', 'string', 'max:100'],
+            // 對手可以留白，存檔時補成「姓名不詳」（團體賽完全沒記的點維持未記錄）
+            "$prefix.opponent_name" => ['nullable', 'string', 'max:100'],
             // 對手打法：持拍手選預設值；正反手配置可以選預設值或自訂文字
             "$prefix.opponent_hand" => ['nullable', Rule::enum(Handedness::class)],
             "$prefix.opponent_grip" => ['nullable', Rule::enum(Grip::class)],
@@ -103,7 +144,8 @@ class TournamentRequest extends FormRequest
             // 比分不詳時兩格都留空，改填 won
             "$prefix.our_games" => ['nullable', "required_with:$prefix.their_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
             "$prefix.their_games" => ['nullable', "required_with:$prefix.our_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
-            "$prefix.won" => $withOwnerToggle ? ['nullable', 'boolean'] : ['nullable', "required_without:$prefix.our_games", 'boolean'],
+            // 不記得勝負也可以存，沒有勝負的場次不列入統計
+            "$prefix.won" => ['nullable', 'boolean'],
             "$prefix.game_scores" => ['present', 'array', 'max:'.(MatchScore::MAX_GAMES_TO_WIN * 2 - 1)],
             "$prefix.game_scores.*" => ['array', 'size:2'],
             "$prefix.game_scores.*.*" => ['required', 'integer', 'between:0,99'],

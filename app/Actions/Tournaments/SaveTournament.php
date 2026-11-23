@@ -3,6 +3,8 @@
 namespace App\Actions\Tournaments;
 
 use App\Enums\MatchFormat;
+use App\Models\Matchup;
+use App\Models\TeamTie;
 use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -98,7 +100,7 @@ class SaveTournament
 
         $tie = $tournament->teamTies()->create([
             'tournament_entry_id' => $entryId,
-            'opponent_team' => $data['opponent_team'],
+            'opponent_team' => self::text($data['opponent_team'] ?? null) ?? TeamTie::UNKNOWN_TEAM,
             'opponent_roster' => self::roster($data['opponent_roster'] ?? null),
             'stage' => $data['stage'] ?? null,
             'points_manual' => $manual,
@@ -110,7 +112,7 @@ class SaveTournament
 
         foreach ($rubbers as $index => $rubber) {
             $tournament->allMatchups()->create([
-                ...$this->matchAttributes($rubber),
+                ...$this->matchAttributes($rubber, isRubber: true),
                 'team_tie_id' => $tie->id,
                 // 各點跟著所屬團體對決的參賽項目，統計時才能依項目或標籤篩選
                 'tournament_entry_id' => $entryId,
@@ -209,7 +211,7 @@ class SaveTournament
      * @param  array<string, mixed>  $match
      * @return array<string, mixed>
      */
-    private function matchAttributes(array $match): array
+    private function matchAttributes(array $match, bool $isRubber = false): array
     {
         /** @var list<array{0: int|string, 1: int|string}> $games */
         $games = $match['game_scores'];
@@ -221,7 +223,7 @@ class SaveTournament
             'format' => MatchFormat::from($match['format']),
             'stage' => $match['stage'] ?? null,
             'teammates' => $match['teammates'] ?? null,
-            'opponent_name' => blank($match['opponent_name'] ?? null) ? null : trim($match['opponent_name']),
+            'opponent_name' => self::opponentName($match, $isRubber),
             'opponent_hand' => $match['opponent_hand'] ?? null,
             'opponent_grip' => $match['opponent_grip'] ?? null,
             'opponent_forehand' => $match['opponent_forehand'] ?? null,
@@ -236,6 +238,44 @@ class SaveTournament
             'game_scores' => $games === [] ? null : array_map(fn (array $g) => [(int) $g[0], (int) $g[1]], $games),
             'notes' => $match['notes'] ?? null,
         ];
+    }
+
+    /**
+     * 對手沒填就記「姓名不詳」；只有團體賽完全沒記錄的點維持 null，賽事頁才會顯示「未記錄」。
+     *
+     * @param  array<string, mixed>  $match
+     */
+    private static function opponentName(array $match, bool $isRubber): ?string
+    {
+        $name = self::text($match['opponent_name'] ?? null);
+
+        if ($name !== null) {
+            return $name;
+        }
+
+        return $isRubber && self::isBlankRubber($match) ? null : Matchup::UNKNOWN_OPPONENT;
+    }
+
+    /**
+     * 團體賽的點什麼都沒填（與前端 isBlankRubber 一致）。
+     *
+     * @param  array<string, mixed>  $match
+     */
+    private static function isBlankRubber(array $match): bool
+    {
+        $fields = [
+            'stage', 'teammates', 'notes', 'our_games', 'their_games', 'won',
+            'opponent_hand', 'opponent_grip', 'opponent_forehand', 'opponent_backhand',
+            'second_opponent_hand', 'second_opponent_grip', 'second_opponent_forehand', 'second_opponent_backhand',
+        ];
+
+        foreach ($fields as $field) {
+            if (! blank($match[$field] ?? null)) {
+                return false;
+            }
+        }
+
+        return ($match['game_scores'] ?? []) === [];
     }
 
     /**

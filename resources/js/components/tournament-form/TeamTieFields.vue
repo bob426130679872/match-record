@@ -254,8 +254,7 @@ function setRubberCount(count: number | null) {
                 <Input
                     :id="id('opponent_team')"
                     v-model="tie.opponent_team"
-                    required
-                    placeholder="例如：台大電機系隊"
+                    placeholder="例如：台大電機系隊（留白記為隊名不詳）"
                 />
                 <InputError :message="error('opponent_team')" />
             </div>

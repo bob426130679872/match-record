@@ -47,6 +47,9 @@ use Illuminate\Support\Carbon;
 ])]
 class Matchup extends Model
 {
+    /** 對手姓名沒填時存的值；交手統計不列入 */
+    public const UNKNOWN_OPPONENT = '姓名不詳';
+
     protected function casts(): array
     {
         return [

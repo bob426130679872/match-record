@@ -143,8 +143,7 @@ const hasError = useExpandOnError(
                         :id="id('teammates')"
                         v-model="matchup.partners[0]"
                         class="flex-1"
-                        required
-                        placeholder="搭檔姓名"
+                        placeholder="搭檔姓名（可留白）"
                         aria-label="搭檔"
                     />
                 </div>
@@ -161,15 +160,13 @@ const hasError = useExpandOnError(
                     :id="id('opponent_name')"
                     v-model="matchup.opponents"
                     label="對手"
-                    :placeholders="['例如：王小明', '例如：李大華']"
-                    required
+                    :placeholders="['留白記為姓名不詳', '留白記為姓名不詳']"
                 />
                 <Input
                     v-else
                     :id="id('opponent_name')"
                     v-model="matchup.opponents[0]"
-                    required
-                    placeholder="例如：王小明"
+                    placeholder="例如：王小明（留白記為姓名不詳）"
                 />
                 <InputError :message="error('opponent_name')" />
             </div>

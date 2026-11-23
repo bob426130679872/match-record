@@ -3,6 +3,7 @@
 namespace App\Queries;
 
 use App\Enums\MatchFormat;
+use App\Models\Matchup;
 use App\Models\Tournament;
 use App\Models\User;
 use App\Support\OpponentStyle;
@@ -124,6 +125,7 @@ class PlayerStats
         return self::ownerMatchups($user)
             ->where('matchups.format', MatchFormat::Singles->value)
             ->whereNotNull('matchups.opponent_name')
+            ->where('matchups.opponent_name', '!=', Matchup::UNKNOWN_OPPONENT)
             ->selectRaw('opponent_name as name, count(*) as matches, sum(won) as wins')
             ->groupBy('opponent_name')
             ->havingRaw('count(*) >= 2')

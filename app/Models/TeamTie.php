@@ -28,6 +28,9 @@ use Illuminate\Support\Carbon;
 #[Fillable(['tournament_entry_id', 'opponent_team', 'opponent_roster', 'stage', 'our_points', 'their_points', 'points_manual', 'notes', 'sort_order'])]
 class TeamTie extends Model
 {
+    /** 對手隊名沒填時存的值 */
+    public const UNKNOWN_TEAM = '隊名不詳';
+
     protected function casts(): array
     {
         return [

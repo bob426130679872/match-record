@@ -24,6 +24,9 @@ use Illuminate\Support\Carbon;
 #[Fillable(['name', 'team_name', 'result', 'sort_order'])]
 class TournamentEntry extends Model
 {
+    /** 參賽項目名稱沒填時存的值 */
+    public const UNKNOWN_NAME = '項目不詳';
+
     /**
      * @return BelongsTo<Tournament, $this>
      */

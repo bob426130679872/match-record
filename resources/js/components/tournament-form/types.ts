@@ -391,12 +391,15 @@ export function toPayload(data: TournamentFormData) {
         ends_on: data.ends_on || null,
         venue: emptyToNull(data.venue),
         roster: cleanRoster(data.roster),
-        // 整列空白的項目略過；有填其他欄位但沒填名稱的，送出讓後端提示
+        // 整列空白又沒有對戰指向的項目略過；名稱留白的由後端補「項目不詳」
         entries: data.entries
             .filter(
                 (e) =>
                     [e.name, e.team_name, e.result].some((v) => v.trim()) ||
-                    e.tags.length,
+                    e.tags.length ||
+                    [...data.matchups, ...data.team_ties].some(
+                        (item) => item.entry_key === e.key,
+                    ),
             )
             .map((e) => ({
                 key: e.key,

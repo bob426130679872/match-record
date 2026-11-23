@@ -83,7 +83,6 @@ test('invalid scores are rejected', function (array $payload, string $errorKey) 
     expect(Tournament::count())->toBe(0);
 })->with([
     'impossible game' => [['matchups' => [TournamentPayload::match(['game_scores' => [[11, 10], [9, 11], [11, 6], [11, 7]]])]], 'matchups.0.our_games'],
-    'missing opponent' => [['matchups' => [TournamentPayload::match(['opponent_name' => ''])]], 'matchups.0.opponent_name'],
     'end before start' => [['ends_on' => '2026-04-01'], 'ends_on'],
     'duplicate rubber numbers' => [['team_ties' => [[
         'opponent_team' => 'A', 'stage' => null, 'points_manual' => false, 'our_points' => null, 'their_points' => null, 'notes' => null,
@@ -273,16 +272,12 @@ test('an unknown score needs a result and cannot have game scores', function (ar
         ->post(route('tournaments.store'), TournamentPayload::make(['matchups' => [TournamentPayload::match($match)]]))
         ->assertSessionHasErrors($errorKey);
 })->with([
-    'no result' => [['our_games' => null, 'their_games' => null, 'game_scores' => []], 'matchups.0.won'],
     'half a score' => [['our_games' => 3, 'their_games' => null, 'won' => true, 'game_scores' => []], 'matchups.0.their_games'],
     'game scores without score' => [['our_games' => null, 'their_games' => null, 'won' => true], 'matchups.0.our_games'],
 ]);
 
-test('every tournament needs at least one entry', function () {
+test('a malformed request without entries is rejected', function () {
     $user = User::factory()->create();
-
-    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make(['entries' => []]))
-        ->assertSessionHasErrors('entries');
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make(['entries' => null]))
         ->assertSessionHasErrors('entries');
@@ -373,8 +368,10 @@ test('a rubber can be saved with only some details and is counted only with a re
 
     expect(Matchup::where('rubber_no', 2)->sole())
         ->teammates->toBe('林宜慧')
-        ->opponent_name->toBeNull()
+        ->opponent_name->toBe('姓名不詳')
         ->won->toBeNull();
+
+    expect(Matchup::where('rubber_no', 3)->sole()->opponent_name)->toBe('姓名不詳');
 
     $this->get('/@bob')->assertInertia(fn ($page) => $page
         ->where('stats.singles.matches', 1)
@@ -517,7 +514,6 @@ test('entries are validated and matches must point to an existing entry', functi
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make($overrides))
         ->assertSessionHasErrors($errorKey);
 })->with([
-    'missing name' => [['entries' => [['key' => 1, 'name' => '', 'team_name' => '台灣大學A', 'result' => null, 'tags' => []]]], 'entries.0.name'],
     'tag too long' => [['entries' => [['key' => 1, 'name' => '大專男單', 'team_name' => null, 'result' => null, 'tags' => [str_repeat('標', 31)]]]], 'entries.0.tags.0'],
     'duplicate keys' => [['entries' => [
         ['key' => 1, 'name' => 'A', 'team_name' => null, 'result' => null, 'tags' => []],
@@ -525,3 +521,60 @@ test('entries are validated and matches must point to an existing entry', functi
     ]], 'entries'],
     'unknown entry' => [['matchups' => [TournamentPayload::match(['entry_key' => 5])]], 'matchups.0.entry_key'],
 ]);
+
+test('a match without an opponent name is saved as unknown and left out of frequent opponents', function () {
+    $user = User::factory()->create(['username' => 'bob']);
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'is_public' => true,
+        'matchups' => [
+            TournamentPayload::match(['opponent_name' => '']),
+            TournamentPayload::match(['opponent_name' => null, 'our_games' => 1, 'their_games' => 3, 'game_scores' => []]),
+            TournamentPayload::match(['opponent_name' => '  ', 'format' => 'doubles', 'teammates' => '搭檔']),
+        ],
+    ]))->assertSessionHasNoErrors();
+
+    expect(Matchup::pluck('opponent_name')->all())->toBe(['姓名不詳', '姓名不詳', '姓名不詳']);
+
+    $this->get('/@bob')->assertInertia(fn ($page) => $page
+        ->where('stats.singles.matches', 2)
+        ->where('frequentOpponents', [])
+        ->etc());
+});
+
+test('details nobody remembers are filled with placeholders instead of being rejected', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'entries' => [['key' => 1, 'name' => '', 'team_name' => '不悅的黃悅', 'result' => null, 'tags' => []]],
+        'matchups' => [
+            TournamentPayload::match(['entry_key' => 1, 'our_games' => null, 'their_games' => null, 'won' => null, 'game_scores' => []]),
+            TournamentPayload::match(['entry_key' => 1, 'format' => 'doubles', 'teammates' => null]),
+        ],
+        'team_ties' => [[
+            'entry_key' => 1, 'opponent_team' => '', 'stage' => null, 'points_manual' => false,
+            'our_points' => null, 'their_points' => null, 'notes' => null,
+            'rubbers' => [TournamentPayload::rubber(1)],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $tournament = Tournament::sole();
+
+    expect($tournament->entries()->sole()->name)->toBe('項目不詳')
+        ->and(TeamTie::sole()->opponent_team)->toBe('隊名不詳')
+        ->and(Matchup::whereNull('team_tie_id')->orderBy('sort_order')->pluck('won')->all())->toBe([null, true]);
+});
+
+test('a tournament without any entry gets an unknown entry that holds every match', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'entries' => [],
+        'matchups' => [TournamentPayload::match(['entry_key' => 5])],
+    ]))->assertSessionHasNoErrors();
+
+    $entry = Tournament::sole()->entries()->sole();
+
+    expect($entry->name)->toBe('項目不詳')
+        ->and(Matchup::sole()->tournament_entry_id)->toBe($entry->id);
+});
