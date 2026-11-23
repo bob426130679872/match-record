@@ -4,11 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Actions\Tournaments\SaveTournament;
 use App\Enums\MatchFormat;
-use App\Enums\PlayStyle;
 use App\Http\Requests\TournamentRequest;
 use App\Http\Resources\TournamentResource;
 use App\Models\Tournament;
 use App\Models\User;
+use App\Support\OpponentStyle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -115,7 +115,7 @@ class TournamentController extends Controller
         return [
             'tagLibrary' => array_values($owner->tags()->pluck('name')->all()),
             'formats' => MatchFormat::options(),
-            'playStyles' => PlayStyle::options(),
+            'playStyles' => OpponentStyle::formOptions(),
         ];
     }
 }

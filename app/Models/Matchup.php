@@ -23,7 +23,10 @@ use Illuminate\Support\Carbon;
  * @property bool $involves_owner
  * @property string|null $teammates
  * @property string|null $opponent_name 團體賽沒記對手時是 null
- * @property list<string>|null $play_styles
+ * @property string|null $opponent_hand 對手持拍手（Handedness）
+ * @property string|null $opponent_grip 對手持拍方式（Grip）
+ * @property string|null $opponent_forehand 對手正手配置（RubberType 的值或自訂文字）
+ * @property string|null $opponent_backhand 對手反手配置
  * @property int|null $our_games 比分不詳時是 null
  * @property int|null $their_games
  * @property bool|null $won 團體賽沒記勝負時是 null
@@ -35,7 +38,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'team_tie_id', 'tournament_entry_id', 'rubber_no', 'format', 'stage', 'involves_owner', 'teammates', 'opponent_name',
-    'play_styles', 'our_games', 'their_games', 'won', 'game_scores', 'notes', 'sort_order',
+    'opponent_hand', 'opponent_grip', 'opponent_forehand', 'opponent_backhand', 'our_games', 'their_games', 'won', 'game_scores', 'notes', 'sort_order',
 ])]
 class Matchup extends Model
 {
@@ -45,7 +48,6 @@ class Matchup extends Model
             'format' => MatchFormat::class,
             'involves_owner' => 'boolean',
             'won' => 'boolean',
-            'play_styles' => 'array',
             'game_scores' => 'array',
         ];
     }

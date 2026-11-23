@@ -39,9 +39,9 @@ class DatabaseSeeder extends Seeder
                     'points_manual' => false,
                     'notes' => '抓對方第二單打成功。',
                     'rubbers' => [
-                        ['rubber_no' => 1, 'format' => 'singles', 'involves_owner' => false, 'teammates' => '陳大文', 'opponent_name' => '林小華', 'play_styles' => ['right', 'shakehand'], 'our_games' => 1, 'their_games' => 3, 'game_scores' => [], 'notes' => null],
-                        ['rubber_no' => 2, 'format' => 'singles', 'involves_owner' => true, 'teammates' => null, 'opponent_name' => '王小明', 'play_styles' => ['left', 'penhold'], 'our_games' => 3, 'their_games' => 1, 'game_scores' => [[11, 8], [9, 11], [11, 6], [11, 7]], 'notes' => '發短球後搶攻有效。'],
-                        ['rubber_no' => 3, 'format' => 'doubles', 'involves_owner' => true, 'teammates' => '陳大文', 'opponent_name' => '林小華 / 張志明', 'play_styles' => [], 'our_games' => 3, 'their_games' => 2, 'game_scores' => [], 'notes' => null],
+                        ['rubber_no' => 1, 'format' => 'singles', 'involves_owner' => false, 'teammates' => '陳大文', 'opponent_name' => '林小華', 'opponent_hand' => 'right', 'opponent_grip' => 'shakehand', 'opponent_forehand' => 'inverted', 'opponent_backhand' => 'inverted', 'our_games' => 1, 'their_games' => 3, 'game_scores' => [], 'notes' => null],
+                        ['rubber_no' => 2, 'format' => 'singles', 'involves_owner' => true, 'teammates' => null, 'opponent_name' => '王小明', 'opponent_hand' => 'left', 'opponent_grip' => 'penhold', 'opponent_forehand' => 'inverted', 'opponent_backhand' => 'short_pips', 'our_games' => 3, 'their_games' => 1, 'game_scores' => [[11, 8], [9, 11], [11, 6], [11, 7]], 'notes' => '發短球後搶攻有效。'],
+                        ['rubber_no' => 3, 'format' => 'doubles', 'involves_owner' => true, 'teammates' => '陳大文', 'opponent_name' => '林小華 / 張志明', 'opponent_hand' => null, 'our_games' => 3, 'their_games' => 2, 'game_scores' => [], 'notes' => null],
                     ],
                 ],
             ],
@@ -56,8 +56,8 @@ class DatabaseSeeder extends Seeder
             'summary' => null,
             'is_public' => true,
             'matchups' => [
-                ['format' => 'singles', 'stage' => '小組循環賽', 'teammates' => null, 'opponent_name' => '王小明', 'play_styles' => ['left', 'penhold'], 'our_games' => 3, 'their_games' => 0, 'game_scores' => [[11, 5], [11, 9], [12, 10]], 'notes' => null],
-                ['format' => 'singles', 'stage' => '決賽', 'teammates' => null, 'opponent_name' => '李大華', 'play_styles' => ['right', 'chopper', 'long_pips'], 'our_games' => 1, 'their_games' => 3, 'game_scores' => [], 'notes' => '對削球耐心不夠，太早發力。'],
+                ['format' => 'singles', 'stage' => '小組循環賽', 'teammates' => null, 'opponent_name' => '王小明', 'opponent_hand' => 'left', 'opponent_grip' => 'penhold', 'opponent_forehand' => 'inverted', 'opponent_backhand' => 'short_pips', 'our_games' => 3, 'their_games' => 0, 'game_scores' => [[11, 5], [11, 9], [12, 10]], 'notes' => null],
+                ['format' => 'singles', 'stage' => '決賽', 'teammates' => null, 'opponent_name' => '李大華', 'opponent_hand' => 'right', 'opponent_forehand' => 'inverted', 'opponent_backhand' => 'long_pips', 'our_games' => 1, 'their_games' => 3, 'game_scores' => [], 'notes' => '對削球耐心不夠，太早發力。'],
             ],
             'team_ties' => [],
         ]);

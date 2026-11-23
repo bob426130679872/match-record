@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Grip;
+use App\Enums\Handedness;
 use App\Enums\MatchFormat;
-use App\Enums\PlayStyle;
+use App\Enums\RubberType;
 use App\Models\Tag;
 use App\Support\MatchScore;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -86,9 +88,11 @@ class TournamentRequest extends FormRequest
             "$prefix.teammates" => ['nullable', 'string', 'max:100'],
             // 團體賽的點可以只填記得的部分，對手和勝負都可以留白
             "$prefix.opponent_name" => [$withOwnerToggle ? 'nullable' : 'required', 'string', 'max:100'],
-            "$prefix.play_styles" => ['present', 'array'],
-            // 不用 distinct：在多層萬用字元下它會跨所有場次比對，重複的標籤改在儲存時去掉
-            "$prefix.play_styles.*" => [Rule::enum(PlayStyle::class)],
+            // 對手打法：持拍手選預設值；正反手配置可以選預設值或自訂文字
+            "$prefix.opponent_hand" => ['nullable', Rule::enum(Handedness::class)],
+            "$prefix.opponent_grip" => ['nullable', Rule::enum(Grip::class)],
+            "$prefix.opponent_forehand" => ['nullable', 'string', 'max:'.RubberType::MAX_CUSTOM_LENGTH],
+            "$prefix.opponent_backhand" => ['nullable', 'string', 'max:'.RubberType::MAX_CUSTOM_LENGTH],
             // 比分不詳時兩格都留空，改填 won
             "$prefix.our_games" => ['nullable', "required_with:$prefix.their_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
             "$prefix.their_games" => ['nullable', "required_with:$prefix.our_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],

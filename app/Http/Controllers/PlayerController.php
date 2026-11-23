@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\MatchFormat;
-use App\Enums\PlayStyle;
 use App\Http\Resources\MatchupResource;
 use App\Http\Resources\TournamentResource;
 use App\Models\Matchup;
@@ -12,6 +11,7 @@ use App\Models\User;
 use App\Queries\PlayerStats;
 use App\Queries\StatsFilter;
 use App\Queries\TagMatch;
+use App\Support\OpponentStyle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,7 +62,7 @@ class PlayerController extends Controller
             'stats' => PlayerStats::career($user, $statsFilter = StatsFilter::fromRequest($request)),
             'statsFilter' => $statsFilter->toArray(),
             'statsOptions' => fn () => [
-                'play_styles' => PlayStyle::options(),
+                'play_styles' => OpponentStyle::filterOptions(),
                 'stages' => PlayerStats::stages($user),
                 'tags' => PlayerStats::publicTags($user),
             ],

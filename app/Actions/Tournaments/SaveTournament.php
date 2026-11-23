@@ -209,15 +209,16 @@ class SaveTournament
     {
         /** @var list<array{0: int|string, 1: int|string}> $games */
         $games = $match['game_scores'];
-        /** @var list<string> $styles */
-        $styles = $match['play_styles'];
 
         return [
             'format' => MatchFormat::from($match['format']),
             'stage' => $match['stage'] ?? null,
             'teammates' => $match['teammates'] ?? null,
             'opponent_name' => blank($match['opponent_name'] ?? null) ? null : trim($match['opponent_name']),
-            'play_styles' => $styles === [] ? null : array_values(array_unique($styles)),
+            'opponent_hand' => $match['opponent_hand'] ?? null,
+            'opponent_grip' => $match['opponent_grip'] ?? null,
+            'opponent_forehand' => $match['opponent_forehand'] ?? null,
+            'opponent_backhand' => $match['opponent_backhand'] ?? null,
             'our_games' => $match['our_games'] ?? null,
             'their_games' => $match['their_games'] ?? null,
             'won' => self::matchWon($match),

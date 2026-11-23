@@ -22,7 +22,13 @@ export type Matchup = {
     teammates: string | null;
     /** 團體賽未記錄的點是 null */
     opponent_name: string | null;
-    play_styles: string[];
+    /** 對手打法：持拍手（right／left）、正反手配置（預設值或自訂文字） */
+    opponent_hand: string | null;
+    /** shakehand／penhold／other */
+    opponent_grip: string | null;
+    opponent_forehand: string | null;
+    opponent_backhand: string | null;
+    /** 例如 ['左手', '正手平面', '反手長顆'] */
     play_style_labels: string[];
     /** 比分不詳時兩個都是 null，只看 won */
     our_games: number | null;
@@ -131,8 +137,18 @@ export type StatsFilter = {
     tags: string[];
 };
 
+export type OptionGroup = { label: string; options: Option[] };
+
+/** 編輯表單的對手打法選項 */
+export type PlayStyleOptions = {
+    hands: Option[];
+    grips: Option[];
+    rubbers: Option[];
+};
+
 export type StatsOptions = {
-    play_styles: Option[];
+    /** 依持拍手、持拍方式、正手配置、反手配置分組，值是「區:值」 */
+    play_styles: OptionGroup[];
     stages: string[];
     tags: string[];
 };
@@ -141,5 +157,5 @@ export type FormOptions = {
     /** 賽事擁有者用過的所有標籤 */
     tagLibrary: string[];
     formats: Option[];
-    playStyles: Option[];
+    playStyles: PlayStyleOptions;
 };

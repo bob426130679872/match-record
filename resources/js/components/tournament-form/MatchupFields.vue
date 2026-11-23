@@ -5,13 +5,13 @@ import InputError from '@/components/InputError.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { Option } from '@/types';
+import type { Option, PlayStyleOptions } from '@/types';
 import DragHandle from './DragHandle.vue';
 import GameScoresInput from './GameScoresInput.vue';
 import EntrySelect from './EntrySelect.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
-import PlayStyleTags from './PlayStyleTags.vue';
+import OpponentStyleInput from './OpponentStyleInput.vue';
 import ResultInput from './ResultInput.vue';
 import { type MatchupForm, type EntryForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
@@ -22,7 +22,7 @@ const props = defineProps<{
     entries: EntryForm[];
     title: string;
     formats: Option[];
-    playStyles: Option[];
+    playStyles: PlayStyleOptions;
     errors: Record<string, string>;
     errorPrefix: string;
 }>();
@@ -173,11 +173,8 @@ const hasError = useExpandOnError(
         </div>
 
         <div class="grid gap-2">
-            <Label>對手打法（可複選）</Label>
-            <PlayStyleTags
-                v-model="matchup.play_styles"
-                :options="playStyles"
-            />
+            <Label>對手打法</Label>
+            <OpponentStyleInput v-model="matchup.style" :options="playStyles" />
         </div>
 
         <div class="grid gap-2">

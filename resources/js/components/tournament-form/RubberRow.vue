@@ -4,12 +4,12 @@ import { computed, ref } from 'vue';
 import InputError from '@/components/InputError.vue';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { Option } from '@/types';
+import type { Option, PlayStyleOptions } from '@/types';
 import DragHandle from './DragHandle.vue';
 import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
-import PlayStyleTags from './PlayStyleTags.vue';
+import OpponentStyleInput from './OpponentStyleInput.vue';
 import ResultInput from './ResultInput.vue';
 import type { MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
@@ -21,7 +21,7 @@ import { useTournamentOwner } from './useTournamentOwner';
  */
 const props = defineProps<{
     formats: Option[];
-    playStyles: Option[];
+    playStyles: PlayStyleOptions;
     errors: Record<string, string>;
     errorPrefix: string;
 }>();
@@ -38,7 +38,12 @@ const id = (field: string) => `${props.errorPrefix}.${field}`;
 const error = (field: string) => props.errors[id(field)];
 
 const hasDetails = () =>
-    rubber.value.play_styles.length > 0 ||
+    [
+        rubber.value.style.hand,
+        rubber.value.style.grip,
+        rubber.value.style.forehand,
+        rubber.value.style.backhand,
+    ].some((v) => v.trim() !== '') ||
     rubber.value.game_scores.some(([a, b]) => a !== '' || b !== '') ||
     rubber.value.notes.trim() !== '';
 
@@ -49,7 +54,12 @@ const detailError = computed(
         error('notes') ??
         Object.keys(props.errors).find(
             (key) =>
-                key.startsWith(`${props.errorPrefix}.play_styles`) ||
+                [
+                    'opponent_hand',
+                    'opponent_grip',
+                    'opponent_forehand',
+                    'opponent_backhand',
+                ].some((field) => key === `${props.errorPrefix}.${field}`) ||
                 key.startsWith(`${props.errorPrefix}.game_scores`),
         ),
 );
@@ -252,9 +262,9 @@ const hasError = useExpandOnError(
 
         <div v-if="showDetails" class="mt-4 space-y-4 border-t pt-4">
             <div class="grid gap-2">
-                <Label>對手打法（可複選）</Label>
-                <PlayStyleTags
-                    v-model="rubber.play_styles"
+                <Label>對手打法</Label>
+                <OpponentStyleInput
+                    v-model="rubber.style"
                     :options="playStyles"
                 />
             </div>

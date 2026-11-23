@@ -166,15 +166,15 @@ function addDoubles(User $user): void
         'matchups' => [
             TournamentPayload::match([
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明',
-                'play_styles' => ['chopper'], 'our_games' => 0, 'their_games' => 3, 'game_scores' => [],
+                'opponent_hand' => 'right', 'opponent_grip' => null, 'opponent_backhand' => 'long_pips', 'our_games' => 0, 'their_games' => 3, 'game_scores' => [],
             ]),
             TournamentPayload::match([
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '甲 / 乙',
-                'play_styles' => [], 'game_scores' => [],
+                'opponent_hand' => null, 'opponent_grip' => null, 'opponent_forehand' => null, 'opponent_backhand' => null, 'game_scores' => [],
             ]),
             TournamentPayload::match([
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明 / 丙',
-                'play_styles' => [], 'our_games' => 2, 'their_games' => 3, 'game_scores' => [],
+                'opponent_hand' => null, 'opponent_grip' => null, 'opponent_forehand' => null, 'opponent_backhand' => null, 'our_games' => 2, 'their_games' => 3, 'game_scores' => [],
             ]),
         ],
     ]));
@@ -233,8 +233,10 @@ test('the win rate is recalculated for each filter', function (array $stats, arr
     'team rubbers' => [['source' => 'team'], [1, 1], [0, 0]],
     'year' => [['year' => 2025], [1, 1], [0, 0]],
     'stage' => [['stage' => '八強'], [2, 1], [3, 1]],
-    'play style' => [['play_style' => 'chopper'], [0, 0], [1, 0]],
+    'backhand rubber' => [['play_style' => 'backhand:long_pips'], [0, 0], [1, 0]],
+    'left-handed' => [['play_style' => 'hand:left'], [3, 2], [0, 0]],
+    'penhold' => [['play_style' => 'grip:penhold'], [3, 2], [0, 0]],
     'opponent keyword' => [['opponent' => '王'], [2, 2], [2, 0]],
     'nothing matches' => [['opponent' => '沒有這個人'], [0, 0], [0, 0]],
-    'unknown values are ignored' => [['source' => 'x', 'play_style' => 'x'], [3, 2], [3, 1]],
+    'unknown values are ignored' => [['source' => 'x', 'play_style' => 'backhand:x'], [3, 2], [3, 1]],
 ]);

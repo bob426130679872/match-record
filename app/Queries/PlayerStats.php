@@ -5,6 +5,7 @@ namespace App\Queries;
 use App\Enums\MatchFormat;
 use App\Models\Tournament;
 use App\Models\User;
+use App\Support\OpponentStyle;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
@@ -67,7 +68,7 @@ class PlayerStats
             ->when($filter->source === StatsFilter::SOURCE_TEAM, fn (QueryBuilder $q) => $q->whereNotNull('matchups.team_tie_id'))
             ->when($filter->year, fn (QueryBuilder $q, int $year) => $q->whereYear('tournaments.starts_on', $year))
             ->when($filter->stage, fn (QueryBuilder $q, string $stage) => $q->whereRaw('coalesce(matchups.stage, team_ties.stage) = ?', [$stage]))
-            ->when($filter->playStyle, fn (QueryBuilder $q, string $style) => $q->whereJsonContains('matchups.play_styles', $style))
+            ->when($filter->playStyle ? OpponentStyle::parseFilter($filter->playStyle) : null, fn (QueryBuilder $q, array $style) => $q->where('matchups.'.$style[0], $style[1]))
             ->when($filter->opponent, fn (QueryBuilder $q, string $opponent) => $q->where('matchups.opponent_name', 'like', '%'.addcslashes($opponent, '%_\\').'%'))
             ->when($filter->tags !== [], fn (QueryBuilder $q) => $q->whereIn('matchups.tournament_entry_id', TagMatch::entryIds($user->id, $filter->tags)));
     }

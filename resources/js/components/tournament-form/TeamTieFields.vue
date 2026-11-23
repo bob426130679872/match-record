@@ -6,7 +6,7 @@ import WinLossBadge from '@/components/match/WinLossBadge.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import type { Option } from '@/types';
+import type { Option, PlayStyleOptions } from '@/types';
 import DragHandle from './DragHandle.vue';
 import EntrySelect from './EntrySelect.vue';
 import RubberRow from './RubberRow.vue';
@@ -26,7 +26,7 @@ const props = defineProps<{
     entries: EntryForm[];
     title: string;
     formats: Option[];
-    playStyles: Option[];
+    playStyles: PlayStyleOptions;
     errors: Record<string, string>;
     errorPrefix: string;
 }>();

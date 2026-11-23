@@ -2,7 +2,7 @@
 
 namespace App\Queries;
 
-use App\Enums\PlayStyle;
+use App\Support\OpponentStyle;
 use Illuminate\Http\Request;
 
 /**
@@ -37,7 +37,7 @@ final readonly class StatsFilter
             source: in_array($source, [self::SOURCE_INDIVIDUAL, self::SOURCE_TEAM], true) ? $source : self::SOURCE_ALL,
             year: (int) $input('year') ?: null,
             stage: mb_substr($input('stage'), 0, 50) ?: null,
-            playStyle: PlayStyle::tryFrom($input('play_style'))?->value,
+            playStyle: OpponentStyle::parseFilter($input('play_style')) === null ? null : $input('play_style'),
             opponent: mb_substr($input('opponent'), 0, 100) ?: null,
             tags: TagMatch::fromInput($request->input('stats.tags')),
         );

@@ -28,7 +28,7 @@ test('a user can create a tournament with individual matches', function () {
 
     $match = Matchup::sole();
     expect($match->opponent_name)->toBe('王小明')
-        ->and($match->play_styles)->toBe(['left', 'penhold'])
+        ->and([$match->opponent_hand, $match->opponent_grip, $match->opponent_forehand, $match->opponent_backhand])->toBe(['left', 'penhold', 'inverted', 'short_pips'])
         ->and($match->game_scores)->toBe([[11, 8], [9, 11], [11, 6], [11, 7]])
         ->and($match->involves_owner)->toBeTrue()
         ->and($match->won)->toBeTrue();
@@ -84,7 +84,6 @@ test('invalid scores are rejected', function (array $payload, string $errorKey) 
 })->with([
     'drawn match' => [['matchups' => [TournamentPayload::match(['our_games' => 2, 'their_games' => 2, 'game_scores' => []])]], 'matchups.0.our_games'],
     'impossible game' => [['matchups' => [TournamentPayload::match(['game_scores' => [[11, 10], [9, 11], [11, 6], [11, 7]]])]], 'matchups.0.our_games'],
-    'unknown play style' => [['matchups' => [TournamentPayload::match(['play_styles' => ['magic']])]], 'matchups.0.play_styles.0'],
     'missing opponent' => [['matchups' => [TournamentPayload::match(['opponent_name' => ''])]], 'matchups.0.opponent_name'],
     'end before start' => [['ends_on' => '2026-04-01'], 'ends_on'],
     'duplicate rubber numbers' => [['team_ties' => [[
@@ -97,17 +96,34 @@ test('invalid scores are rejected', function (array $payload, string $errorKey) 
     ]]], 'team_ties.0.our_points'],
 ]);
 
-test('the same play style can be used in several matches and duplicates are dropped', function () {
-    $user = User::factory()->create();
+test('opponent play style keeps a preset or custom rubber per side', function () {
+    $user = User::factory()->create(['username' => 'bob']);
 
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'is_public' => true,
         'matchups' => [
-            TournamentPayload::match(['play_styles' => ['right', 'right', 'chopper']]),
-            TournamentPayload::match(['play_styles' => ['right']]),
+            TournamentPayload::match(['opponent_hand' => 'right', 'opponent_grip' => 'shakehand', 'opponent_forehand' => 'medium_pips', 'opponent_backhand' => '表膠']),
+            TournamentPayload::match(['opponent_hand' => null, 'opponent_grip' => 'other', 'opponent_forehand' => null, 'opponent_backhand' => 'anti']),
         ],
     ]))->assertSessionHasNoErrors();
 
-    expect(Matchup::orderBy('sort_order')->pluck('play_styles')->all())->toBe([['right', 'chopper'], ['right']]);
+    [$first, $second] = Matchup::orderBy('sort_order')->get();
+    expect([$first->opponent_hand, $first->opponent_forehand, $first->opponent_backhand])->toBe(['right', 'medium_pips', '表膠'])
+        ->and([$second->opponent_hand, $second->opponent_forehand])->toBe([null, null]);
+
+    $this->get('/@bob/tournaments/'.Tournament::sole()->id)
+        ->assertInertia(fn ($page) => $page
+            ->where('tournament.matchups.0.play_style_labels', ['右手', '橫板', '正手中顆', '反手表膠'])
+            ->where('tournament.matchups.1.play_style_labels', ['其他持拍', '反手Anti'])
+            ->etc());
+});
+
+test('an unknown hand or an overlong custom rubber is rejected', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'matchups' => [TournamentPayload::match(['opponent_hand' => 'both', 'opponent_grip' => 'seemiller', 'opponent_forehand' => str_repeat('長', 31)])],
+    ]))->assertSessionHasErrors(['matchups.0.opponent_hand', 'matchups.0.opponent_grip', 'matchups.0.opponent_forehand']);
 });
 
 test('updating replaces the matches', function () {
@@ -242,7 +258,8 @@ test('with a single entry, matches without an entry are filed under it', functio
 test('a blank rubber is kept as unrecorded and left out of every record', function () {
     $user = User::factory()->create(['username' => 'bob']);
     $blank = TournamentPayload::rubber(2, [
-        'opponent_name' => null, 'teammates' => null, 'stage' => null, 'play_styles' => [],
+        'opponent_name' => null, 'teammates' => null, 'stage' => null,
+        'opponent_hand' => null, 'opponent_grip' => null, 'opponent_forehand' => null, 'opponent_backhand' => null,
         'our_games' => null, 'their_games' => null, 'won' => null, 'game_scores' => [], 'notes' => null,
     ]);
 

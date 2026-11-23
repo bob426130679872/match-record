@@ -8,6 +8,27 @@ export type NamePair = [string, string];
 
 export const NAME_SEPARATOR = ' / ';
 
+/** 對手打法四區：持拍手、持拍方式、正手配置、反手配置（正反手可以是預設值或自訂文字） */
+export type OpponentStyleForm = {
+    hand: string;
+    grip: string;
+    forehand: string;
+    backhand: string;
+};
+
+export const blankStyle = (): OpponentStyleForm => ({
+    hand: '',
+    grip: '',
+    forehand: '',
+    backhand: '',
+});
+
+const styleIsEmpty = (s: OpponentStyleForm) =>
+    s.hand === '' &&
+    s.grip === '' &&
+    s.forehand.trim() === '' &&
+    s.backhand.trim() === '';
+
 export type MatchupForm = {
     key: number;
     rubber_no: number;
@@ -20,7 +41,8 @@ export type MatchupForm = {
     partners: NamePair;
     /** 單打只用 [0]，雙打用兩格 */
     opponents: NamePair;
-    play_styles: string[];
+    /** 對手打法；沒選是空字串 */
+    style: OpponentStyleForm;
     our_games: number | null;
     their_games: number | null;
     /** 比分不詳：不填局數，只記勝負（won） */
@@ -90,7 +112,7 @@ export function blankMatchup(
         involves_owner: true,
         partners: ['', ''],
         opponents: ['', ''],
-        play_styles: [],
+        style: blankStyle(),
         our_games: null,
         their_games: null,
         score_unknown: false,
@@ -175,7 +197,7 @@ export function matchHasContent(m: MatchupForm): boolean {
         m.our_games !== null ||
         m.their_games !== null ||
         (m.score_unknown && m.won !== null) ||
-        m.play_styles.length > 0 ||
+        !styleIsEmpty(m.style) ||
         m.notes.trim() !== '' ||
         m.game_scores.some(([a, b]) => a !== '' || b !== '')
     );
@@ -199,7 +221,12 @@ function matchupFromModel(m: Matchup, keys: EntryKeys): MatchupForm {
         involves_owner: m.involves_owner,
         partners: splitPair(m.teammates, doubles && !m.involves_owner),
         opponents: splitPair(m.opponent_name, doubles),
-        play_styles: [...m.play_styles],
+        style: {
+            hand: m.opponent_hand ?? '',
+            grip: m.opponent_grip ?? '',
+            forehand: m.opponent_forehand ?? '',
+            backhand: m.opponent_backhand ?? '',
+        },
         our_games: m.our_games,
         their_games: m.their_games,
         // 未記錄的點（勝負也是 null）不算比分不詳
@@ -301,7 +328,10 @@ function matchupPayload(m: MatchupForm) {
         involves_owner: m.involves_owner,
         teammates: emptyToNull(teammatesText(m)),
         opponent_name: opponentText(m),
-        play_styles: m.play_styles,
+        opponent_hand: m.style.hand || null,
+        opponent_grip: m.style.grip || null,
+        opponent_forehand: emptyToNull(m.style.forehand),
+        opponent_backhand: emptyToNull(m.style.backhand),
         our_games: m.score_unknown ? null : m.our_games,
         their_games: m.score_unknown ? null : m.their_games,
         won: m.score_unknown ? m.won : null,
@@ -319,7 +349,7 @@ export function isBlankRubber(m: MatchupForm): boolean {
         m.our_games === null &&
         m.their_games === null &&
         m.won === null &&
-        m.play_styles.length === 0 &&
+        styleIsEmpty(m.style) &&
         m.game_scores.every(([a, b]) => a.trim() === '' && b.trim() === '') &&
         m.notes.trim() === ''
     );

@@ -127,13 +127,19 @@ function selectValue(event: Event): string | null {
                 @change="emit('change', { play_style: selectValue($event) })"
             >
                 <option value="">全部對手打法</option>
-                <option
-                    v-for="style in options.play_styles"
-                    :key="style.value"
-                    :value="style.value"
+                <optgroup
+                    v-for="group in options.play_styles"
+                    :key="group.label"
+                    :label="group.label"
                 >
-                    對{{ style.label }}
-                </option>
+                    <option
+                        v-for="style in group.options"
+                        :key="style.value"
+                        :value="style.value"
+                    >
+                        對{{ style.label }}
+                    </option>
+                </optgroup>
             </select>
             <form
                 class="flex min-w-48 flex-1 gap-2"

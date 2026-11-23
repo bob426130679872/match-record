@@ -2,8 +2,8 @@
 
 namespace App\Http\Resources;
 
-use App\Enums\PlayStyle;
 use App\Models\Matchup;
+use App\Support\OpponentStyle;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -27,11 +27,11 @@ class MatchupResource extends JsonResource
             'involves_owner' => $this->involves_owner,
             'teammates' => $this->teammates,
             'opponent_name' => $this->opponent_name,
-            'play_styles' => $this->play_styles ?? [],
-            'play_style_labels' => array_map(
-                fn (string $style) => PlayStyle::tryFrom($style)?->label() ?? $style,
-                $this->play_styles ?? [],
-            ),
+            'opponent_hand' => $this->opponent_hand,
+            'opponent_grip' => $this->opponent_grip,
+            'opponent_forehand' => $this->opponent_forehand,
+            'opponent_backhand' => $this->opponent_backhand,
+            'play_style_labels' => OpponentStyle::labels($this->opponent_hand, $this->opponent_grip, $this->opponent_forehand, $this->opponent_backhand),
             'our_games' => $this->our_games,
             'their_games' => $this->their_games,
             'game_scores' => $this->game_scores ?? [],
