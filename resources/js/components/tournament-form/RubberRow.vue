@@ -25,6 +25,8 @@ const props = defineProps<{
     playStyles: PlayStyleOptions;
     errors: Record<string, string>;
     errorPrefix: string;
+    /** 這場團體對決的對手名單 */
+    opponentRoster?: string[];
 }>();
 
 const rubber = defineModel<MatchupForm>({ required: true });
@@ -238,13 +240,16 @@ const hasError = useExpandOnError(
                     label="對方選手"
                     input-class="h-9"
                     :placeholders="['對手 1', '對手 2']"
+                    :names="opponentRoster"
                 />
-                <Input
+                <PlayerPicker
                     v-else
                     :id="id('opponent_name')"
                     v-model="rubber.opponents[0]"
-                    class="h-9"
-                    placeholder="例如：王小明"
+                    input-class="h-9"
+                    placeholder="對手姓名"
+                    aria-label="對方選手"
+                    :names="opponentRoster ?? []"
                 />
                 <InputError :message="error('opponent_name')" />
             </div>

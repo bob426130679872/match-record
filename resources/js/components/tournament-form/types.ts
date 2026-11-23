@@ -60,6 +60,8 @@ export type TeamTieForm = {
     key: number;
     entry_key: number | null;
     opponent_team: string;
+    /** 對手名單；填各點的對方選手時從這裡選 */
+    opponent_roster: string[];
     stage: string;
     points_manual: boolean;
     our_points: number | null;
@@ -132,6 +134,7 @@ export function blankTeamTie(entryKey: number | null = null): TeamTieForm {
         key: newKey(),
         entry_key: entryKey,
         opponent_team: '',
+        opponent_roster: [],
         stage: '',
         points_manual: false,
         our_points: null,
@@ -254,6 +257,7 @@ function teamTieFromModel(t: TeamTie, keys: EntryKeys): TeamTieForm {
         key: newKey(),
         entry_key: entryKeyOf(keys, t.entry_id),
         opponent_team: t.opponent_team,
+        opponent_roster: [...t.opponent_roster],
         stage: t.stage ?? '',
         points_manual: t.points_manual,
         our_points: t.our_points,
@@ -408,6 +412,7 @@ export function toPayload(data: TournamentFormData) {
         team_ties: data.team_ties.map((t) => ({
             entry_key: t.entry_key,
             opponent_team: t.opponent_team.trim(),
+            opponent_roster: cleanRoster(t.opponent_roster),
             stage: emptyToNull(t.stage),
             points_manual: t.points_manual,
             our_points: t.points_manual ? t.our_points : null,

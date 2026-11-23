@@ -77,6 +77,12 @@ const slots = computed<{ no: number; rubber: Matchup | null }[]>(() => {
         </button>
         <template v-if="open">
             <p
+                v-if="tie.opponent_roster.length"
+                class="border-t px-4 py-3 text-sm text-muted-foreground"
+            >
+                對手名單：{{ tie.opponent_roster.join('、') }}
+            </p>
+            <p
                 v-if="tie.notes"
                 class="border-t px-4 py-3 text-sm whitespace-pre-line text-foreground/80"
             >

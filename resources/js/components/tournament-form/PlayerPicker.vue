@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { useRoster } from './useRoster';
@@ -14,11 +14,14 @@ const props = defineProps<{
     ariaLabel?: string;
     required?: boolean;
     inputClass?: string;
+    /** 指定名單（例如對手名單）；沒給就用賽事的參賽選手名單 */
+    names?: string[];
 }>();
 const name = defineModel<string>({ required: true });
 
 const OTHER = '__other__';
-const roster = useRoster();
+const ownRoster = useRoster();
+const roster = computed(() => props.names ?? ownRoster.value);
 /** 已經填了名單外的名字（例如舊資料），一打開就是手動輸入 */
 const manual = ref(
     name.value.trim() !== '' && !roster.value.includes(name.value),

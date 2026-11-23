@@ -64,6 +64,8 @@ class TournamentRequest extends FormRequest
 
             'team_ties' => ['present', 'array', 'max:'.self::MAX_TEAM_TIES],
             'team_ties.*.opponent_team' => ['required', 'string', 'max:100'],
+            'team_ties.*.opponent_roster' => ['nullable', 'array', 'max:'.self::MAX_ROSTER],
+            'team_ties.*.opponent_roster.*' => ['nullable', 'string', 'max:50'],
             'team_ties.*.stage' => ['nullable', 'string', 'max:50'],
             'team_ties.*.points_manual' => ['required', 'boolean'],
             'team_ties.*.our_points' => ['nullable', 'integer', 'between:0,9'],
@@ -240,6 +242,8 @@ class TournamentRequest extends FormRequest
             'matchups.*.stage' => '賽程階段',
             'matchups.*.notes' => '戰術筆記',
             'team_ties.*.opponent_team' => '對手隊伍名稱',
+            'team_ties.*.opponent_roster' => '對手名單',
+            'team_ties.*.opponent_roster.*' => '對手姓名',
             'team_ties.*.stage' => '賽程階段',
             'team_ties.*.our_points' => '我方勝點',
             'team_ties.*.their_points' => '對方勝點',

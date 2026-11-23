@@ -99,6 +99,7 @@ class SaveTournament
         $tie = $tournament->teamTies()->create([
             'tournament_entry_id' => $entryId,
             'opponent_team' => $data['opponent_team'],
+            'opponent_roster' => self::roster($data['opponent_roster'] ?? null),
             'stage' => $data['stage'] ?? null,
             'points_manual' => $manual,
             'our_points' => $manual ? $data['our_points'] : $this->countRubbers($rubbers, won: true),

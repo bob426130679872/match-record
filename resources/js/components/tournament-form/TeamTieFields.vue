@@ -9,11 +9,13 @@ import { Label } from '@/components/ui/label';
 import type { Option, PlayStyleOptions } from '@/types';
 import DragHandle from './DragHandle.vue';
 import EntrySelect from './EntrySelect.vue';
+import RosterInput from './RosterInput.vue';
 import RubberRow from './RubberRow.vue';
 import ScoreInput from './ScoreInput.vue';
 import {
     blankMatchup,
     matchHasContent,
+    MAX_ROSTER,
     matchWon,
     type MatchupForm,
     type TeamTieForm,
@@ -36,6 +38,13 @@ const tie = defineModel<TeamTieForm>({ required: true });
 
 const id = (field: string) => `${props.errorPrefix}.${field}`;
 const error = (field: string) => props.errors[id(field)];
+// 個別名字的錯誤（opponent_roster.3）也顯示在對手名單底下
+const opponentRosterError = computed(
+    () =>
+        Object.entries(props.errors).find(([key]) =>
+            key.startsWith(`${props.errorPrefix}.opponent_roster`),
+        )?.[1],
+);
 
 /** 各點自動加總（只算有填完大比分的點） */
 const computedPoints = computed(() => {
@@ -262,6 +271,19 @@ function setRubberCount(count: number | null) {
         </div>
 
         <div class="grid gap-2">
+            <Label :for="id('opponent_roster')">對手名單（選填）</Label>
+            <p class="text-xs text-muted-foreground">
+                把對方隊員一位一位加進來，填各點的對方選手時就可以直接選。
+            </p>
+            <RosterInput
+                :id="id('opponent_roster')"
+                v-model="tie.opponent_roster"
+                :max="MAX_ROSTER"
+            />
+            <InputError :message="opponentRosterError" />
+        </div>
+
+        <div class="grid gap-2">
             <Label>團體總點數</Label>
             <div class="flex flex-wrap items-center gap-4">
                 <ScoreInput
@@ -377,6 +399,7 @@ function setRubberCount(count: number | null) {
                         :play-styles="playStyles"
                         :errors="errors"
                         :error-prefix="`${errorPrefix}.rubbers.${index}`"
+                        :opponent-roster="tie.opponent_roster"
                         @renumber="(n) => renumber(rubber, n)"
                     />
                 </div>

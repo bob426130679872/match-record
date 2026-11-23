@@ -406,6 +406,34 @@ test('a roster is saved without blanks or duplicates and can be cleared', functi
     expect($tournament->fresh()->roster)->toBeNull();
 });
 
+test('each team tie keeps its own opponent roster', function () {
+    $user = User::factory()->create();
+    $tie = fn (string $team, array $roster) => [
+        'opponent_team' => $team, 'opponent_roster' => $roster, 'stage' => null, 'points_manual' => false,
+        'our_points' => null, 'their_points' => null, 'notes' => null, 'rubbers' => [TournamentPayload::rubber(1)],
+    ];
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'team_ties' => [$tie('郵局', ['甲', ' 乙 ', '', '甲']), $tie('台電', [])],
+    ]))->assertSessionHasNoErrors();
+
+    expect(TeamTie::orderBy('sort_order')->pluck('opponent_roster')->all())->toBe([['甲', '乙'], null]);
+
+    $this->get(route('tournaments.edit', Tournament::sole()))
+        ->assertInertia(fn ($page) => $page
+            ->where('tournament.team_ties.0.opponent_roster', ['甲', '乙'])
+            ->where('tournament.team_ties.1.opponent_roster', []));
+});
+
+test('opponent roster names are limited in length', function () {
+    $this->actingAs(User::factory()->create())->post(route('tournaments.store'), TournamentPayload::make([
+        'team_ties' => [[
+            'opponent_team' => '郵局', 'opponent_roster' => [str_repeat('長', 51)], 'stage' => null, 'points_manual' => false,
+            'our_points' => null, 'their_points' => null, 'notes' => null, 'rubbers' => [TournamentPayload::rubber(1)],
+        ]],
+    ]))->assertSessionHasErrors('team_ties.0.opponent_roster.0');
+});
+
 test('entries keep their own team, result and tags, and matches belong to them', function () {
     $user = User::factory()->create();
 

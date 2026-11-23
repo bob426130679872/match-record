@@ -15,6 +15,7 @@ use Illuminate\Support\Carbon;
  * @property int $tournament_id
  * @property int|null $tournament_entry_id 所屬參賽項目
  * @property string $opponent_team
+ * @property list<string>|null $opponent_roster 對手名單
  * @property string|null $stage
  * @property int $our_points
  * @property int $their_points
@@ -24,13 +25,14 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['tournament_entry_id', 'opponent_team', 'stage', 'our_points', 'their_points', 'points_manual', 'notes', 'sort_order'])]
+#[Fillable(['tournament_entry_id', 'opponent_team', 'opponent_roster', 'stage', 'our_points', 'their_points', 'points_manual', 'notes', 'sort_order'])]
 class TeamTie extends Model
 {
     protected function casts(): array
     {
         return [
             'points_manual' => 'boolean',
+            'opponent_roster' => 'array',
         ];
     }
 

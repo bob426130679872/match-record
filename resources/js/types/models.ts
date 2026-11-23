@@ -49,6 +49,8 @@ export type TeamTie = {
     id: number;
     entry_id: number | null;
     opponent_team: string;
+    /** 對手名單 */
+    opponent_roster: string[];
     stage: string | null;
     our_points: number;
     their_points: number;

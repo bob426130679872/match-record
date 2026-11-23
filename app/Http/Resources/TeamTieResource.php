@@ -20,6 +20,7 @@ class TeamTieResource extends JsonResource
             'id' => $this->id,
             'entry_id' => $this->tournament_entry_id,
             'opponent_team' => $this->opponent_team,
+            'opponent_roster' => $this->opponent_roster ?? [],
             'stage' => $this->stage,
             'our_points' => $this->our_points,
             'their_points' => $this->their_points,
