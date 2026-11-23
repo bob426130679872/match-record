@@ -17,6 +17,7 @@ import { edit as editTags } from '@/routes/tags';
 import type { FormOptions } from '@/types';
 import { computed, ref } from 'vue';
 import MatchupFields from './MatchupFields.vue';
+import RosterInput from './RosterInput.vue';
 import TagInput from './TagInput.vue';
 import TeamTieFields from './TeamTieFields.vue';
 import {
@@ -27,9 +28,10 @@ import {
     blankMatchup,
     blankTeamTie,
     withEntry,
-    splitRoster,
+    MAX_ROSTER,
     type TournamentFormData,
 } from './types';
+import { provideRoster } from './useRoster';
 import { useSortableList } from './useSortableList';
 import {
     provideTournamentOwner,
@@ -48,8 +50,8 @@ const props = defineProps<
 const emit = defineEmits<{ submit: [] }>();
 
 provideTournamentOwner(() => props.owner);
+provideRoster(() => props.form.roster);
 
-const rosterCount = computed(() => splitRoster(props.form.roster).length);
 // 個別名字的錯誤（roster.3）也顯示在名單底下
 const rosterError = computed(() => {
     const errors = props.form.errors as Record<string, string | undefined>;
@@ -239,16 +241,17 @@ function setAllExpanded(expanded: boolean) {
 
             <div class="grid gap-2">
                 <Label for="roster">參賽選手名單（選填）</Label>
-                <textarea
+                <p class="text-xs text-muted-foreground">
+                    一位一位加進來；填團體賽每一點的我方選手時，就可以直接從名單選。<template
+                        v-if="form.roster.length"
+                        >目前 {{ form.roster.length }} 位。</template
+                    >
+                </p>
+                <RosterInput
                     id="roster"
                     v-model="form.roster"
-                    rows="3"
-                    placeholder="一行一位，或用逗號、頓號分隔"
-                    class="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    :max="MAX_ROSTER"
                 />
-                <p v-if="rosterCount" class="text-xs text-muted-foreground">
-                    共 {{ rosterCount }} 位
-                </p>
                 <InputError :message="rosterError" />
             </div>
 

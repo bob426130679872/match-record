@@ -84,7 +84,8 @@ export type TournamentFormData = {
     ends_on: string;
     venue: string;
     /** 參賽選手名單，一行一位（也接受逗號、頓號分隔） */
-    roster: string;
+    /** 參賽選手名單，一位一筆；填每一點的我方選手時從這裡選 */
+    roster: string[];
     entries: EntryForm[];
     summary: string;
     is_public: boolean;
@@ -270,7 +271,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
             starts_on: new Date().toLocaleDateString('sv-SE'),
             ends_on: '',
             venue: '',
-            roster: '',
+            roster: [],
             // 新賽事預設一個空白項目，只打一個組別時填這一列就好
             entries: [blankEntry()],
             summary: '',
@@ -299,7 +300,7 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
         starts_on: t.starts_on,
         ends_on: t.ends_on ?? '',
         venue: t.venue ?? '',
-        roster: t.roster.join('\n'),
+        roster: [...t.roster],
         entries,
         summary: t.summary ?? '',
         is_public: t.is_public,
@@ -309,13 +310,14 @@ export function formFromTournament(t?: TournamentDetail): TournamentFormData {
     };
 }
 
-/** 名單文字拆成名字陣列：換行、逗號、頓號、斜線都算分隔，去掉空白與重複 */
-export function splitRoster(text: string): string[] {
-    const names = text
-        .split(/[\n,，、/]+/)
-        .map((name) => name.trim())
-        .filter((name) => name !== '');
-    return [...new Set(names)];
+/** 名單最多幾位（和後端 TournamentRequest::MAX_ROSTER 一致） */
+export const MAX_ROSTER = 40;
+
+/** 名單去掉空白與重複 */
+function cleanRoster(names: string[]): string[] {
+    return [
+        ...new Set(names.map((name) => name.trim()).filter((name) => name)),
+    ];
 }
 
 function emptyToNull(value: string): string | null {
@@ -384,7 +386,7 @@ export function toPayload(data: TournamentFormData) {
         starts_on: data.starts_on,
         ends_on: data.ends_on || null,
         venue: emptyToNull(data.venue),
-        roster: splitRoster(data.roster),
+        roster: cleanRoster(data.roster),
         // 整列空白的項目略過；有填其他欄位但沒填名稱的，送出讓後端提示
         entries: data.entries
             .filter(

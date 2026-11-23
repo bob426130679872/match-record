@@ -10,6 +10,7 @@ import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
 import OpponentStyles from './OpponentStyles.vue';
+import PlayerPicker from './PlayerPicker.vue';
 import ResultInput from './ResultInput.vue';
 import { styleIsEmpty, type MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
@@ -195,11 +196,13 @@ const hasError = useExpandOnError(
                     class="flex items-center gap-2"
                 >
                     <span class="shrink-0 text-sm">{{ ownerName }} /</span>
-                    <Input
+                    <PlayerPicker
                         :id="id('teammates')"
                         v-model="rubber.partners[0]"
-                        class="h-9 min-w-0"
+                        class="flex-1"
+                        input-class="h-9"
                         placeholder="搭檔姓名"
+                        aria-label="搭檔"
                     />
                 </div>
                 <NamePairInput
@@ -209,13 +212,15 @@ const hasError = useExpandOnError(
                     label="我方選手"
                     input-class="h-9"
                     :placeholders="['隊友 1', '隊友 2']"
+                    from-roster
                 />
-                <Input
+                <PlayerPicker
                     v-else
                     :id="id('teammates')"
                     v-model="rubber.partners[0]"
-                    class="h-9"
+                    input-class="h-9"
                     placeholder="隊友姓名"
+                    aria-label="我方選手"
                 />
                 <InputError :message="error('teammates')" />
             </div>

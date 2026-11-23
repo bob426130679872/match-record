@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { Input } from '@/components/ui/input';
+import PlayerPicker from './PlayerPicker.vue';
 import type { NamePair } from './types';
 
 /**
@@ -14,6 +15,8 @@ defineProps<{
     placeholders: NamePair;
     required?: boolean;
     inputClass?: string;
+    /** 我方選手：有參賽選手名單時改用下拉選單 */
+    fromRoster?: boolean;
 }>();
 </script>
 
@@ -22,7 +25,16 @@ defineProps<{
         <div
             class="grid gap-1.5 @xs:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @xs:items-center"
         >
+            <PlayerPicker
+                v-if="fromRoster"
+                :id="id"
+                v-model="names[0]"
+                :input-class="inputClass"
+                :placeholder="placeholders[0]"
+                :aria-label="`${label}（第一位）`"
+            />
             <Input
+                v-else
                 :id="id"
                 v-model="names[0]"
                 :class="inputClass"
@@ -31,7 +43,15 @@ defineProps<{
                 :aria-label="`${label}（第一位）`"
             />
             <span class="hidden text-muted-foreground @xs:block">/</span>
+            <PlayerPicker
+                v-if="fromRoster"
+                v-model="names[1]"
+                :input-class="inputClass"
+                :placeholder="placeholders[1]"
+                :aria-label="`${label}（第二位）`"
+            />
             <Input
+                v-else
                 v-model="names[1]"
                 :class="inputClass"
                 :required="required"
