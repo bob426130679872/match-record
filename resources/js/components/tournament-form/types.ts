@@ -23,7 +23,7 @@ export const blankStyle = (): OpponentStyleForm => ({
     backhand: '',
 });
 
-const styleIsEmpty = (s: OpponentStyleForm) =>
+export const styleIsEmpty = (s: OpponentStyleForm) =>
     s.hand === '' &&
     s.grip === '' &&
     s.forehand.trim() === '' &&
@@ -41,8 +41,10 @@ export type MatchupForm = {
     partners: NamePair;
     /** 單打只用 [0]，雙打用兩格 */
     opponents: NamePair;
-    /** 對手打法；沒選是空字串 */
+    /** 對手打法（雙打是第一位對手）；沒選是空字串 */
     style: OpponentStyleForm;
+    /** 雙打第二位對手的打法 */
+    second_style: OpponentStyleForm;
     our_games: number | null;
     their_games: number | null;
     /** 比分不詳：不填局數，只記勝負（won） */
@@ -113,6 +115,7 @@ export function blankMatchup(
         partners: ['', ''],
         opponents: ['', ''],
         style: blankStyle(),
+        second_style: blankStyle(),
         our_games: null,
         their_games: null,
         score_unknown: false,
@@ -198,6 +201,7 @@ export function matchHasContent(m: MatchupForm): boolean {
         m.their_games !== null ||
         (m.score_unknown && m.won !== null) ||
         !styleIsEmpty(m.style) ||
+        !styleIsEmpty(m.second_style) ||
         m.notes.trim() !== '' ||
         m.game_scores.some(([a, b]) => a !== '' || b !== '')
     );
@@ -226,6 +230,12 @@ function matchupFromModel(m: Matchup, keys: EntryKeys): MatchupForm {
             grip: m.opponent_grip ?? '',
             forehand: m.opponent_forehand ?? '',
             backhand: m.opponent_backhand ?? '',
+        },
+        second_style: {
+            hand: m.second_opponent_hand ?? '',
+            grip: m.second_opponent_grip ?? '',
+            forehand: m.second_opponent_forehand ?? '',
+            backhand: m.second_opponent_backhand ?? '',
         },
         our_games: m.our_games,
         their_games: m.their_games,
@@ -319,6 +329,17 @@ function gameScoresPayload(rows: GameRow[]): number[][] {
     return filled.map(([a, b]) => [Number(a), Number(b)]);
 }
 
+/** 只有雙打送第二位對手的打法；單打一律清空 */
+function secondStylePayload(m: MatchupForm) {
+    const s = m.format === 'doubles' ? m.second_style : blankStyle();
+    return {
+        second_opponent_hand: s.hand || null,
+        second_opponent_grip: s.grip || null,
+        second_opponent_forehand: emptyToNull(s.forehand),
+        second_opponent_backhand: emptyToNull(s.backhand),
+    };
+}
+
 function matchupPayload(m: MatchupForm) {
     return {
         rubber_no: m.rubber_no,
@@ -332,6 +353,7 @@ function matchupPayload(m: MatchupForm) {
         opponent_grip: m.style.grip || null,
         opponent_forehand: emptyToNull(m.style.forehand),
         opponent_backhand: emptyToNull(m.style.backhand),
+        ...secondStylePayload(m),
         our_games: m.score_unknown ? null : m.our_games,
         their_games: m.score_unknown ? null : m.their_games,
         won: m.score_unknown ? m.won : null,
@@ -350,6 +372,7 @@ export function isBlankRubber(m: MatchupForm): boolean {
         m.their_games === null &&
         m.won === null &&
         styleIsEmpty(m.style) &&
+        styleIsEmpty(m.second_style) &&
         m.game_scores.every(([a, b]) => a.trim() === '' && b.trim() === '') &&
         m.notes.trim() === ''
     );

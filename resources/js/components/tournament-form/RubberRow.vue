@@ -9,9 +9,9 @@ import DragHandle from './DragHandle.vue';
 import GameScoresInput from './GameScoresInput.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
-import OpponentStyleInput from './OpponentStyleInput.vue';
+import OpponentStyles from './OpponentStyles.vue';
 import ResultInput from './ResultInput.vue';
-import type { MatchupForm } from './types';
+import { styleIsEmpty, type MatchupForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
 import { useTournamentOwner } from './useTournamentOwner';
 
@@ -38,12 +38,8 @@ const id = (field: string) => `${props.errorPrefix}.${field}`;
 const error = (field: string) => props.errors[id(field)];
 
 const hasDetails = () =>
-    [
-        rubber.value.style.hand,
-        rubber.value.style.grip,
-        rubber.value.style.forehand,
-        rubber.value.style.backhand,
-    ].some((v) => v.trim() !== '') ||
+    !styleIsEmpty(rubber.value.style) ||
+    !styleIsEmpty(rubber.value.second_style) ||
     rubber.value.game_scores.some(([a, b]) => a !== '' || b !== '') ||
     rubber.value.notes.trim() !== '';
 
@@ -59,8 +55,11 @@ const detailError = computed(
                     'opponent_grip',
                     'opponent_forehand',
                     'opponent_backhand',
-                ].some((field) => key === `${props.errorPrefix}.${field}`) ||
-                key.startsWith(`${props.errorPrefix}.game_scores`),
+                ].some(
+                    (field) =>
+                        key === `${props.errorPrefix}.${field}` ||
+                        key === `${props.errorPrefix}.second_${field}`,
+                ) || key.startsWith(`${props.errorPrefix}.game_scores`),
         ),
 );
 
@@ -261,13 +260,7 @@ const hasError = useExpandOnError(
         <InputError class="mt-2" :message="error('rubber_no')" />
 
         <div v-if="showDetails" class="mt-4 space-y-4 border-t pt-4">
-            <div class="grid gap-2">
-                <Label>對手打法</Label>
-                <OpponentStyleInput
-                    v-model="rubber.style"
-                    :options="playStyles"
-                />
-            </div>
+            <OpponentStyles v-model="rubber" :options="playStyles" />
 
             <div v-if="!rubber.score_unknown" class="grid gap-2">
                 <Label>逐局小分（選填）</Label>

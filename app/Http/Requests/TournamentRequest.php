@@ -93,6 +93,11 @@ class TournamentRequest extends FormRequest
             "$prefix.opponent_grip" => ['nullable', Rule::enum(Grip::class)],
             "$prefix.opponent_forehand" => ['nullable', 'string', 'max:'.RubberType::MAX_CUSTOM_LENGTH],
             "$prefix.opponent_backhand" => ['nullable', 'string', 'max:'.RubberType::MAX_CUSTOM_LENGTH],
+            // 雙打的第二位對手，四欄規則同上
+            "$prefix.second_opponent_hand" => ['nullable', Rule::enum(Handedness::class)],
+            "$prefix.second_opponent_grip" => ['nullable', Rule::enum(Grip::class)],
+            "$prefix.second_opponent_forehand" => ['nullable', 'string', 'max:'.RubberType::MAX_CUSTOM_LENGTH],
+            "$prefix.second_opponent_backhand" => ['nullable', 'string', 'max:'.RubberType::MAX_CUSTOM_LENGTH],
             // 比分不詳時兩格都留空，改填 won
             "$prefix.our_games" => ['nullable', "required_with:$prefix.their_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],
             "$prefix.their_games" => ['nullable', "required_with:$prefix.our_games", 'integer', 'between:0,'.MatchScore::MAX_GAMES_TO_WIN],

@@ -11,7 +11,7 @@ import GameScoresInput from './GameScoresInput.vue';
 import EntrySelect from './EntrySelect.vue';
 import MatchSummary from './MatchSummary.vue';
 import NamePairInput from './NamePairInput.vue';
-import OpponentStyleInput from './OpponentStyleInput.vue';
+import OpponentStyles from './OpponentStyles.vue';
 import ResultInput from './ResultInput.vue';
 import { type MatchupForm, type EntryForm } from './types';
 import { useExpandOnError } from './useExpandOnError';
@@ -172,10 +172,7 @@ const hasError = useExpandOnError(
             </div>
         </div>
 
-        <div class="grid gap-2">
-            <Label>對手打法</Label>
-            <OpponentStyleInput v-model="matchup.style" :options="playStyles" />
-        </div>
+        <OpponentStyles v-model="matchup" :options="playStyles" />
 
         <div class="grid gap-2">
             <Label>大比分（局數）</Label>

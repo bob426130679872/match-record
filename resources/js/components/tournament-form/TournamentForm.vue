@@ -160,7 +160,7 @@ function setAllExpanded(expanded: boolean) {
             <div class="grid gap-2">
                 <Label>參賽項目</Label>
                 <p class="text-sm text-muted-foreground">
-                    這場打了哪些組別，每個一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／要畢業了沒／亞軍」。只打一個組別就填一列。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑（可以到<Link
+                    這場打了哪些組別，每個一列，各自記隊名、成績和標籤，例如「大專男單／季軍」「社會團體／隊名／亞軍」。只打一個組別就填一列。標籤之後可以用來篩選；用過的標籤會留在你的標籤庫，下次直接從選單挑（可以到<Link
                         :href="editTags()"
                         class="underline underline-offset-2"
                         >設定 › 標籤庫</Link
@@ -243,7 +243,7 @@ function setAllExpanded(expanded: boolean) {
                     id="roster"
                     v-model="form.roster"
                     rows="3"
-                    placeholder="一行一位，或用逗號、頓號分隔，例如：黃悅、林宜慧、小武"
+                    placeholder="一行一位，或用逗號、頓號分隔"
                     class="w-full rounded-md border bg-background px-3 py-2 text-sm"
                 />
                 <p v-if="rosterCount" class="text-xs text-muted-foreground">

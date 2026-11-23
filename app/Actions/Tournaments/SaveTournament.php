@@ -209,6 +209,9 @@ class SaveTournament
     {
         /** @var list<array{0: int|string, 1: int|string}> $games */
         $games = $match['game_scores'];
+        // 只有雙打有第二位對手
+        $doubles = MatchFormat::from($match['format']) === MatchFormat::Doubles;
+        $second = fn (string $field) => $doubles ? ($match["second_opponent_$field"] ?? null) : null;
 
         return [
             'format' => MatchFormat::from($match['format']),
@@ -219,6 +222,10 @@ class SaveTournament
             'opponent_grip' => $match['opponent_grip'] ?? null,
             'opponent_forehand' => $match['opponent_forehand'] ?? null,
             'opponent_backhand' => $match['opponent_backhand'] ?? null,
+            'second_opponent_hand' => $second('hand'),
+            'second_opponent_grip' => $second('grip'),
+            'second_opponent_forehand' => $second('forehand'),
+            'second_opponent_backhand' => $second('backhand'),
             'our_games' => $match['our_games'] ?? null,
             'their_games' => $match['their_games'] ?? null,
             'won' => self::matchWon($match),

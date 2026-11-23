@@ -14,9 +14,24 @@ const props = defineProps<{ matchup: Matchup; ownerName: string }>();
 
 const open = ref(false);
 
+/** 打法標籤：單打一組；雙打有第二位對手的打法時，分兩組並標上名字 */
+const styleGroups = computed(() => {
+    const m = props.matchup;
+    if (m.second_play_style_labels.length === 0) {
+        return m.play_style_labels.length
+            ? [{ name: '', labels: m.play_style_labels }]
+            : [];
+    }
+    const names = (m.opponent_name ?? '').split(' / ');
+    return [
+        { name: names[0] || '對手 1', labels: m.play_style_labels },
+        { name: names[1] || '對手 2', labels: m.second_play_style_labels },
+    ].filter((g) => g.labels.length > 0);
+});
+
 const hasDetails = computed(
     () =>
-        props.matchup.play_style_labels.length > 0 ||
+        styleGroups.value.length > 0 ||
         props.matchup.game_scores.length > 0 ||
         !!props.matchup.notes,
 );
@@ -105,11 +120,17 @@ const unrecorded = computed(
 
         <div v-if="open" class="mt-3 space-y-2 pl-9">
             <div
-                v-if="matchup.play_style_labels.length"
-                class="flex flex-wrap gap-1"
+                v-for="group in styleGroups"
+                :key="group.name"
+                class="flex flex-wrap items-center gap-1"
             >
+                <span
+                    v-if="group.name"
+                    class="mr-1 text-sm text-muted-foreground"
+                    >{{ group.name }}</span
+                >
                 <Badge
-                    v-for="label in matchup.play_style_labels"
+                    v-for="label in group.labels"
                     :key="label"
                     variant="secondary"
                     >{{ label }}</Badge

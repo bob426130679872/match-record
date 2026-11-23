@@ -174,6 +174,8 @@ function addDoubles(User $user): void
             ]),
             TournamentPayload::match([
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明 / 丙',
+                // 第二位對手反手長顆
+                'second_opponent_backhand' => 'long_pips',
                 'opponent_hand' => null, 'opponent_grip' => null, 'opponent_forehand' => null, 'opponent_backhand' => null, 'our_games' => 2, 'their_games' => 3, 'game_scores' => [],
             ]),
         ],
@@ -233,7 +235,8 @@ test('the win rate is recalculated for each filter', function (array $stats, arr
     'team rubbers' => [['source' => 'team'], [1, 1], [0, 0]],
     'year' => [['year' => 2025], [1, 1], [0, 0]],
     'stage' => [['stage' => '八強'], [2, 1], [3, 1]],
-    'backhand rubber' => [['play_style' => 'backhand:long_pips'], [0, 0], [1, 0]],
+    // 雙打任一位對手符合就算
+    'backhand rubber' => [['play_style' => 'backhand:long_pips'], [0, 0], [2, 0]],
     'left-handed' => [['play_style' => 'hand:left'], [3, 2], [0, 0]],
     'penhold' => [['play_style' => 'grip:penhold'], [3, 2], [0, 0]],
     'opponent keyword' => [['opponent' => '王'], [2, 2], [2, 0]],

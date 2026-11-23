@@ -126,6 +126,38 @@ test('an unknown hand or an overlong custom rubber is rejected', function () {
     ]))->assertSessionHasErrors(['matchups.0.opponent_hand', 'matchups.0.opponent_grip', 'matchups.0.opponent_forehand']);
 });
 
+test('each doubles opponent has their own play style', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'matchups' => [
+            TournamentPayload::match([
+                'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '甲 / 乙',
+                'second_opponent_hand' => 'left', 'second_opponent_backhand' => 'long_pips',
+            ]),
+            // 單打沒有第二位對手，送了也不存
+            TournamentPayload::match(['second_opponent_hand' => 'left']),
+        ],
+    ]))->assertSessionHasNoErrors();
+
+    [$doubles, $singles] = Matchup::orderBy('sort_order')->get()->all();
+    expect([$doubles->opponent_hand, $doubles->second_opponent_hand, $doubles->second_opponent_backhand])->toBe(['left', 'left', 'long_pips'])
+        ->and($singles->second_opponent_hand)->toBeNull();
+
+    $this->actingAs($user)->get(route('tournaments.edit', $doubles->tournament_id))
+        ->assertInertia(fn ($page) => $page
+            ->where('tournament.matchups.0.second_opponent_backhand', 'long_pips')
+            ->where('tournament.matchups.0.second_play_style_labels', ['左手', '反手長顆']));
+});
+
+test('the second opponent play style is validated like the first', function () {
+    $this->actingAs(User::factory()->create())->post(route('tournaments.store'), TournamentPayload::make([
+        'matchups' => [TournamentPayload::match([
+            'format' => 'doubles', 'teammates' => '搭檔', 'second_opponent_hand' => 'both', 'second_opponent_forehand' => str_repeat('長', 31),
+        ])],
+    ]))->assertSessionHasErrors(['matchups.0.second_opponent_hand', 'matchups.0.second_opponent_forehand']);
+});
+
 test('updating replaces the matches', function () {
     $user = User::factory()->create();
     $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([

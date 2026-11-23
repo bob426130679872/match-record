@@ -30,6 +30,12 @@ export type Matchup = {
     opponent_backhand: string | null;
     /** 例如 ['左手', '正手平面', '反手長顆'] */
     play_style_labels: string[];
+    /** 雙打第二位對手的打法，四欄同上 */
+    second_opponent_hand: string | null;
+    second_opponent_grip: string | null;
+    second_opponent_forehand: string | null;
+    second_opponent_backhand: string | null;
+    second_play_style_labels: string[];
     /** 比分不詳時兩個都是 null，只看 won */
     our_games: number | null;
     their_games: number | null;

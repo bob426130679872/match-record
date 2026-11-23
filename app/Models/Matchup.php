@@ -27,6 +27,10 @@ use Illuminate\Support\Carbon;
  * @property string|null $opponent_grip 對手持拍方式（Grip）
  * @property string|null $opponent_forehand 對手正手配置（RubberType 的值或自訂文字）
  * @property string|null $opponent_backhand 對手反手配置
+ * @property string|null $second_opponent_hand 雙打第二位對手；四欄同上
+ * @property string|null $second_opponent_grip
+ * @property string|null $second_opponent_forehand
+ * @property string|null $second_opponent_backhand
  * @property int|null $our_games 比分不詳時是 null
  * @property int|null $their_games
  * @property bool|null $won 團體賽沒記勝負時是 null
@@ -38,7 +42,8 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'team_tie_id', 'tournament_entry_id', 'rubber_no', 'format', 'stage', 'involves_owner', 'teammates', 'opponent_name',
-    'opponent_hand', 'opponent_grip', 'opponent_forehand', 'opponent_backhand', 'our_games', 'their_games', 'won', 'game_scores', 'notes', 'sort_order',
+    'opponent_hand', 'opponent_grip', 'opponent_forehand', 'opponent_backhand',
+    'second_opponent_hand', 'second_opponent_grip', 'second_opponent_forehand', 'second_opponent_backhand', 'our_games', 'their_games', 'won', 'game_scores', 'notes', 'sort_order',
 ])]
 class Matchup extends Model
 {
