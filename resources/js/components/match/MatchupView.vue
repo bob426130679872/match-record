@@ -107,9 +107,16 @@ const unrecorded = computed(
                 class="shrink-0 text-xs text-muted-foreground"
                 >比分不詳</span
             >
-            <span v-else class="shrink-0 text-lg font-semibold tabular-nums"
-                >{{ matchup.our_games }} : {{ matchup.their_games }}</span
-            >
+            <span v-else class="flex shrink-0 items-baseline gap-1.5">
+                <span
+                    v-if="matchup.won === null"
+                    class="text-xs text-muted-foreground"
+                    >未完賽</span
+                >
+                <span class="text-lg font-semibold tabular-nums"
+                    >{{ matchup.our_games }} : {{ matchup.their_games }}</span
+                >
+            </span>
             <ChevronDown
                 v-if="hasDetails"
                 class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:text-foreground"

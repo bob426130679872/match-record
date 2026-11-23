@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * 桌球比分規則：大比分不能平手、最多七戰四勝；逐局小分要和大比分一致，
+ * 桌球比分規則：最多七戰四勝，大比分平手代表比賽沒打完（不計勝負）；逐局小分要和大比分一致，
  * 每局先到 11 分且領先 2 分（10 平後要剛好領先 2 分）。
  */
 class MatchScore
@@ -17,10 +17,6 @@ class MatchScore
      */
     public static function error(int $ourGames, int $theirGames, array $gameScores = []): ?string
     {
-        if ($ourGames === $theirGames) {
-            return '大比分不能平手。';
-        }
-
         if (max($ourGames, $theirGames) > self::MAX_GAMES_TO_WIN) {
             return '大比分最多到 '.self::MAX_GAMES_TO_WIN.' 局（七戰四勝）。';
         }

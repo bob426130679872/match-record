@@ -82,7 +82,6 @@ test('invalid scores are rejected', function (array $payload, string $errorKey) 
 
     expect(Tournament::count())->toBe(0);
 })->with([
-    'drawn match' => [['matchups' => [TournamentPayload::match(['our_games' => 2, 'their_games' => 2, 'game_scores' => []])]], 'matchups.0.our_games'],
     'impossible game' => [['matchups' => [TournamentPayload::match(['game_scores' => [[11, 10], [9, 11], [11, 6], [11, 7]]])]], 'matchups.0.our_games'],
     'missing opponent' => [['matchups' => [TournamentPayload::match(['opponent_name' => ''])]], 'matchups.0.opponent_name'],
     'end before start' => [['ends_on' => '2026-04-01'], 'ends_on'],
@@ -156,6 +155,28 @@ test('the second opponent play style is validated like the first', function () {
             'format' => 'doubles', 'teammates' => '搭檔', 'second_opponent_hand' => 'both', 'second_opponent_forehand' => str_repeat('長', 31),
         ])],
     ]))->assertSessionHasErrors(['matchups.0.second_opponent_hand', 'matchups.0.second_opponent_forehand']);
+});
+
+test('a drawn score is saved as an unfinished match without a result', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->post(route('tournaments.store'), TournamentPayload::make([
+        'matchups' => [TournamentPayload::match(['our_games' => 1, 'their_games' => 1, 'game_scores' => [[11, 5], [7, 11]]])],
+        'team_ties' => [[
+            'opponent_team' => '對手隊', 'stage' => null, 'points_manual' => false, 'our_points' => null, 'their_points' => null, 'notes' => null,
+            'rubbers' => [
+                TournamentPayload::rubber(1, ['our_games' => 3, 'their_games' => 0]),
+                // 沒打完的點不算任何一邊的分
+                TournamentPayload::rubber(2, ['our_games' => 2, 'their_games' => 2]),
+            ],
+        ]],
+    ]))->assertSessionHasNoErrors();
+
+    $match = Matchup::whereNull('team_tie_id')->sole();
+    expect([$match->our_games, $match->their_games, $match->won])->toBe([1, 1, null]);
+
+    $tie = TeamTie::sole();
+    expect([$tie->our_points, $tie->their_points])->toBe([1, 0]);
 });
 
 test('updating replaces the matches', function () {

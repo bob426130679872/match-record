@@ -168,6 +168,11 @@ function addDoubles(User $user): void
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '王小明',
                 'opponent_hand' => 'right', 'opponent_grip' => null, 'opponent_backhand' => 'long_pips', 'our_games' => 0, 'their_games' => 3, 'game_scores' => [],
             ]),
+            // 沒打完的雙打：不列入戰績
+            TournamentPayload::match([
+                'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '丁 / 戊',
+                'our_games' => 1, 'their_games' => 1, 'game_scores' => [],
+            ]),
             TournamentPayload::match([
                 'format' => 'doubles', 'teammates' => '搭檔', 'opponent_name' => '甲 / 乙',
                 'opponent_hand' => null, 'opponent_grip' => null, 'opponent_forehand' => null, 'opponent_backhand' => null, 'game_scores' => [],

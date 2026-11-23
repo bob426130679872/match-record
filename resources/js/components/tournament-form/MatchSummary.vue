@@ -73,6 +73,13 @@ const hasScore = computed(
                 class="shrink-0 text-xs text-muted-foreground"
                 >比分不詳</span
             >
+            <span
+                v-else-if="hasScore && match.our_games === match.their_games"
+                class="shrink-0 font-semibold tabular-nums"
+                ><span class="mr-1.5 text-xs font-normal text-muted-foreground"
+                    >未完賽</span
+                >{{ match.our_games }} : {{ match.their_games }}</span
+            >
             <span v-else class="shrink-0 font-semibold tabular-nums">{{
                 hasScore ? `${match.our_games} : ${match.their_games}` : '— : —'
             }}</span>

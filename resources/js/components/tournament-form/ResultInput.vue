@@ -1,11 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import ScoreInput from './ScoreInput.vue';
 import type { MatchupForm } from './types';
 
 /**
  * 大比分，或勾「比分不詳」後只選勝／敗（補登舊比賽常常只記得勝負）。
+ * 大比分平手代表比賽沒打完，存成未完賽、不計勝負。
  */
 const match = defineModel<MatchupForm>({ required: true });
+
+const unfinished = computed(
+    () =>
+        !match.value.score_unknown &&
+        match.value.our_games !== null &&
+        match.value.our_games === match.value.their_games,
+);
 
 function toggleUnknown() {
     match.value.score_unknown = !match.value.score_unknown;
@@ -63,5 +72,8 @@ function toggleUnknown() {
             />
             比分不詳
         </label>
+        <span v-if="unfinished" class="text-xs text-muted-foreground"
+            >平手：記為未完賽，不計勝負</span
+        >
     </div>
 </template>

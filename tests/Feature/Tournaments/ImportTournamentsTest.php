@@ -40,7 +40,7 @@ test('tournaments are imported through the same validation and skipped when alre
 test('invalid tournaments are reported and nothing is written for them', function () {
     User::factory()->create(['username' => 'bob']);
     $path = writeImportFile([
-        TournamentPayload::make(['matchups' => [TournamentPayload::match(['our_games' => 2, 'their_games' => 2, 'game_scores' => []])]]),
+        TournamentPayload::make(['matchups' => [TournamentPayload::match(['our_games' => 5, 'their_games' => 0, 'game_scores' => []])]]),
     ]);
 
     $this->artisan('tournaments:import', ['file' => $path, '--user' => 'bob'])

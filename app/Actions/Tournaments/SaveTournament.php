@@ -188,14 +188,17 @@ class SaveTournament
     }
 
     /**
-     * 有大比分就看局數，比分不詳時用表單勾的勝負；團體賽未記錄的點是 null。
+     * 有大比分就看局數（平手是沒打完，null），比分不詳時用表單勾的勝負；團體賽未記錄的點是 null。
      *
      * @param  array<string, mixed>  $match
      */
     private static function matchWon(array $match): ?bool
     {
         if (($match['our_games'] ?? null) !== null && ($match['their_games'] ?? null) !== null) {
-            return (int) $match['our_games'] > (int) $match['their_games'];
+            $ours = (int) $match['our_games'];
+            $theirs = (int) $match['their_games'];
+
+            return $ours === $theirs ? null : $ours > $theirs;
         }
 
         return ($match['won'] ?? null) === null ? null : (bool) $match['won'];
