@@ -18,7 +18,7 @@ defineProps<{
     /** 我方選手：有參賽選手名單時改用下拉選單 */
     fromRoster?: boolean;
     /** 改用這份名單下拉選（例如對手名單） */
-    names?: string[];
+    roster?: string[];
 }>();
 </script>
 
@@ -28,8 +28,8 @@ defineProps<{
             class="grid gap-1.5 @xs:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] @xs:items-center"
         >
             <PlayerPicker
-                v-if="fromRoster || names"
-                :names="names"
+                v-if="fromRoster || roster"
+                :names="roster"
                 :id="id"
                 v-model="names[0]"
                 :input-class="inputClass"
@@ -47,8 +47,8 @@ defineProps<{
             />
             <span class="hidden text-muted-foreground @xs:block">/</span>
             <PlayerPicker
-                v-if="fromRoster || names"
-                :names="names"
+                v-if="fromRoster || roster"
+                :names="roster"
                 v-model="names[1]"
                 :input-class="inputClass"
                 :placeholder="placeholders[1]"

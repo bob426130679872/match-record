@@ -240,7 +240,7 @@ const hasError = useExpandOnError(
                     label="對方選手"
                     input-class="h-9"
                     :placeholders="['對手 1', '對手 2']"
-                    :names="opponentRoster"
+                    :roster="opponentRoster"
                 />
                 <PlayerPicker
                     v-else
