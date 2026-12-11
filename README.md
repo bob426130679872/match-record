@@ -87,4 +87,3 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app composer:latest \
    - `DEPLOY_HOST`：`ubuntu@18.180.69.20`
    - `DEPLOY_SSH_KEY`：`~/.ssh/match_record_actions` 私鑰的完整內容
    - `DEPLOY_KNOWN_HOSTS`：第 3 步的輸出
-
