@@ -78,12 +78,12 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app composer:latest \
 1. 本機產生專用金鑰：`ssh-keygen -t ed25519 -N '' -C github-actions-deploy -f ~/.ssh/match_record_actions`
 2. 把公鑰加到伺服器 `ubuntu` 的 `~/.ssh/authorized_keys`，前面加上限制（整行一行）：
 
-   ```
-   restrict,command="cd /var/www/match-record && git fetch origin main && git reset --hard origin/main && exec bash scripts/deploy-remote.sh" ssh-ed25519 AAAA... github-actions-deploy
-   ```
+    ```
+    restrict,command="cd /var/www/match-record && git fetch origin main && git reset --hard origin/main && exec bash scripts/deploy-remote.sh" ssh-ed25519 AAAA... github-actions-deploy
+    ```
 
 3. 取得伺服器的 host key：`ssh-keyscan -t ed25519 18.180.69.20`
 4. GitHub repo → Settings → Environments 建立 `production`，在裡面加三個 secret：
-   - `DEPLOY_HOST`：`ubuntu@18.180.69.20`
-   - `DEPLOY_SSH_KEY`：`~/.ssh/match_record_actions` 私鑰的完整內容
-   - `DEPLOY_KNOWN_HOSTS`：第 3 步的輸出
+    - `DEPLOY_HOST`：`ubuntu@18.180.69.20`
+    - `DEPLOY_SSH_KEY`：`~/.ssh/match_record_actions` 私鑰的完整內容
+    - `DEPLOY_KNOWN_HOSTS`：第 3 步的輸出
