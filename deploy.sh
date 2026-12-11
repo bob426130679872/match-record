@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 #
-# 部署 GitHub 上 main 分支的最新程式到正式機（與 predict-web 共用同一台 Lightsail）。
+# 手動部署 GitHub 上 main 分支的最新程式到正式機（與 predict-web 共用同一台 Lightsail）。
+# 平常 push 到 main 且 CI 通過後，GitHub Actions 會自動部署；這支留給需要手動重跑時使用。
 #
 # 用法：
 #   ./deploy.sh
@@ -33,41 +34,7 @@ fi
 
 echo "==> 部署 origin/$BRANCH ($(git rev-parse --short "origin/$BRANCH")) 到 $HOST"
 
-ssh -i "$KEY" "$HOST" "BRANCH=$BRANCH bash -s" <<'REMOTE'
-set -euo pipefail
-cd /var/www/match-record
-
-echo "==> 拉取程式"
-git fetch origin "$BRANCH"
-git reset --hard "origin/$BRANCH"
-echo "    現在版本：$(git log --oneline -1)"
-
-echo "==> 安裝 PHP 套件"
-composer install --no-dev --optimize-autoloader --no-interaction --no-progress
-
-echo "==> 編譯前端"
-# Wayfinder 編譯時會依路由產生前端的路由檔；先清掉上次的 route／config 快取，
-# 否則讀到舊路由，新加的 controller 不會被產生（後面 optimize 會再重建快取）
-php artisan optimize:clear
-npm ci --no-audit --no-fund
-npm run build
-
-echo "==> 更新資料庫結構"
-php artisan migrate --force
-
-echo "==> 重建快取"
-php artisan optimize
-
-echo "==> 重啟背景程式"
-php artisan queue:restart
-
-echo "==> 檢查網站"
-code=$(curl -s -o /dev/null -w '%{http_code}' --resolve match.predictfuture.app:443:127.0.0.1 https://match.predictfuture.app/)
-if [ "$code" != "200" ]; then
-    echo "網站回應 $code，請檢查 storage/logs/" >&2
-    exit 1
-fi
-echo "    首頁回應 $code"
-REMOTE
-
-echo "==> 部署完成"
+# 先拉程式再執行新版的部署腳本；與 GitHub Actions 部署金鑰的 forced command 相同
+# （見 scripts/deploy-remote.sh 與 README「部署」）。
+ssh -i "$KEY" "$HOST" \
+    "cd /var/www/match-record && git fetch origin $BRANCH && git reset --hard origin/$BRANCH && exec bash scripts/deploy-remote.sh"

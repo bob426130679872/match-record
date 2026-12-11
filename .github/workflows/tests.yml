@@ -1,5 +1,8 @@
 name: tests
 
+# ci：push 與 PR 都跑完整檢查。
+# deploy：只有 push 到 main 且 ci 通過才執行，部署到正式機。
+
 on:
   push:
     branches:
@@ -78,3 +81,28 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+  deploy:
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    # 同時只跑一個部署；新的 push 進來時，排隊中的舊部署會被取消，執行中的不會被中斷
+    concurrency:
+      group: production
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy to production
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        # 這把金鑰在伺服器的 authorized_keys 設了 forced command，
+        # 連線後只會拉 origin/main 並執行 scripts/deploy-remote.sh，不能做別的事。
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -T -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "$DEPLOY_HOST"
