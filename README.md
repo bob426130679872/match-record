@@ -66,6 +66,7 @@ docker run --rm -u "$(id -u):$(id -g)" -v "$PWD":/app -w /app composer:latest \
 | 背景程式 | Supervisor `match-queue`（`/etc/supervisor/conf.d/match-record.conf`）；沒有開 SSR，省記憶體                                      |
 | 寄信     | 共用 predict-web 的 Resend 帳號，寄件人 `noreply@predictfuture.app`                                                               |
 | 照片     | `storage/app/public`，Imagick 記憶體上限 256 MB；主機有 `libheif-plugin-libde265`，可直接轉 HEIC                                  |
+| 錯誤追蹤 | Sentry（後端）：`SENTRY_LARAVEL_DSN` 設在正式機 `.env`，留空就不送；不附上 request body                                           |
 
 ### 部署
 
